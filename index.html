@@ -438,14 +438,30 @@ async function sha256(buf) { const h = await crypto.subtle.digest('SHA-256', buf
 const safeName = s => (String(s || 'research-lens').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'research-lens');
 function count(arr) { const m = {}; arr.forEach(k => { if (k == null || k === '') return; m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
 
+/** escape text and isolate embedded Latin runs (model names + numbers) inside Arabic text so they read correctly */
+function bidiHTML(s) {
+  s = String(s ?? '').replace(/[‎‏]/g, '');
+  if (!/[؀-ۿ]/.test(s)) return esc(s);
+  const re = /[A-Za-z0-9][A-Za-z0-9 .\-+/%:_×−'&()\[\]]*[A-Za-z0-9%)\]]/g;
+  let out = '', i = 0, m;
+  while ((m = re.exec(s))) {
+    let run = m[0];
+    const bal = (o, c) => { let k = 0; while ((run.split(o).length - 1) < (run.split(c).length - 1) && run.endsWith(c) && k++ < 5) run = run.slice(0, -1); const lo = run.lastIndexOf(o); if ((run.split(o).length - 1) > (run.split(c).length - 1) && lo >= 0) run = run.slice(0, lo); run = run.replace(/[\s.:\-]+$/, ''); };
+    bal('(', ')'); bal('[', ']');
+    if (!run) { re.lastIndex = m.index + 1; continue; }
+    out += esc(s.slice(i, m.index)) + (run.length > 1 && /[A-Za-z%]/.test(run) ? `<bdi dir="ltr">${esc(run)}</bdi>` : esc(run));
+    i = m.index + run.length; re.lastIndex = i;
+  }
+  return out + esc(s.slice(i));
+}
 /** bilingual value -> escaped HTML */
 function L(x, mode) {
   if (x == null) return '';
-  if (typeof x !== 'object') return esc(String(x));
-  if (Array.isArray(x)) return esc(x.map(v => LT(v, mode)).join('; '));
+  if (typeof x !== 'object') return bidiHTML(String(x));
+  if (Array.isArray(x)) return bidiHTML(x.map(v => LT(v, mode)).join('; '));
   const m = mode || S.dlang;
-  if (m === 'both' && x.ar && x.en) return `<div class="bi"><div dir="rtl">${esc(x.ar)}</div><div dir="ltr">${esc(x.en)}</div></div>`;
-  return esc(LT(x, m));
+  if (m === 'both' && x.ar && x.en) return `<div class="bi"><div dir="rtl">${bidiHTML(x.ar)}</div><div dir="ltr">${esc(x.en)}</div></div>`;
+  return bidiHTML(LT(x, m));
 }
 /** bilingual value -> plain text */
 function LT(x, mode) {
@@ -932,25 +948,30 @@ function goPage(n) {
 /* ---------------- Citations ---------------- */
 const initials = g => (g || '').split(/[\s.]+/).filter(Boolean).map(w => w.split('-').map(x => x[0].toUpperCase() + '.').join('-')).join(' ');
 function apa(m, html = true) {
-  const A = (m.authors || []).map(a => a.family ? `${a.family}${a.given ? ', ' + initials(a.given) : ''}` : a.given);
-  let au = A.length === 0 ? '' : A.length === 1 ? A[0] : A.length === 2 ? `${A[0]}, & ${A[1]}` : A.length <= 20 ? `${A.slice(0, -1).join(', ')}, & ${A[A.length - 1]}` : `${A.slice(0, 19).join(', ')}, . . . ${A[A.length - 1]}`;
+  const A = (m.authors || []).map(a => a.family ? `${a.family}${a.given ? ', ' + initials(a.given) : ''}` : a.given).filter(Boolean);
+  const au = A.length === 0 ? '' : A.length === 1 ? A[0] : A.length === 2 ? `${A[0]}, & ${A[1]}` : A.length <= 20 ? `${A.slice(0, -1).join(', ')}, & ${A[A.length - 1]}` : `${A.slice(0, 19).join(', ')}, . . . ${A[A.length - 1]}`;
   const i = s => html ? `<i>${esc(s)}</i>` : s, e = s => html ? esc(s) : s;
-  const yr = `(${m.year || 'n.d.'})`; const title = (m.title || '').replace(/\.$/, '');
-  let src;
-  if (m.venue_type === 'conference') src = `In ${i(m.venue || '')}${m.pages ? ` (pp. ${e(m.pages.replace('-', '–'))})` : ''}.${m.publisher ? ' ' + e(m.publisher) + '.' : ''}`;
-  else src = `${i(m.venue || '')}${m.volume ? ', ' + i(m.volume) : ''}${m.issue ? `(${e(m.issue)})` : ''}${m.pages ? ', ' + e(m.pages.replace('-', '–')) : ''}.`;
-  const doi = m.doi ? ` https://doi.org/${normDoi(m.doi)}` : (m.url ? ' ' + m.url : '');
-  return `${e(au)}${au && !au.endsWith('.') ? '.' : ''} ${yr}. ${e(title)}. ${src}${e(doi)}`.replace(/\s+/g, ' ').trim();
+  const title = (m.title || '').trim().replace(/\.$/, '');
+  const pg = m.pages ? m.pages.replace(/[-–]+/, '–') : '';
+  let src = '';
+  if (m.venue) {
+    if (m.venue_type === 'conference') src = `In ${i(m.venue)}${pg ? ` (pp. ${e(pg)})` : ''}.${m.publisher ? ' ' + e(m.publisher) + '.' : ''}`;
+    else src = `${i(m.venue)}${m.volume ? ', ' + i(m.volume) : ''}${m.issue ? `(${e(m.issue)})` : ''}${pg ? ', ' + e(pg) : ''}.`;
+  }
+  const doi = m.doi ? `https://doi.org/${normDoi(m.doi)}` : (m.url || '');
+  return [au ? e(au.endsWith('.') ? au : au + '.') : '', `(${e(m.year || 'n.d.')}).`, title ? e(title) + '.' : '', src, e(doi)].filter(Boolean).join(' ');
 }
 function ieee(m, html = true) {
-  const A = (m.authors || []).map(a => [initials(a.given), a.family].filter(Boolean).join(' '));
+  const A = (m.authors || []).map(a => [initials(a.given), a.family].filter(Boolean).join(' ')).filter(Boolean);
   const au = A.length === 0 ? '' : A.length === 1 ? A[0] : A.length === 2 ? `${A[0]} and ${A[1]}` : A.length <= 6 ? `${A.slice(0, -1).join(', ')}, and ${A[A.length - 1]}` : `${A[0]} et al.`;
   const i = s => html ? `<i>${esc(s)}</i>` : s, e = s => html ? esc(s) : s;
+  const pg = m.pages ? 'pp. ' + e(m.pages.replace(/[-–]+/, '–')) : '';
   const parts = [];
-  if (m.venue_type === 'conference') { parts.push(`in ${i('Proc. ' + (m.venue || ''))}`); if (m.year) parts.push(e(m.year)); if (m.pages) parts.push('pp. ' + e(m.pages.replace('-', '–'))); }
-  else { parts.push(i(m.venue || '')); if (m.volume) parts.push('vol. ' + e(m.volume)); if (m.issue) parts.push('no. ' + e(m.issue)); if (m.pages) parts.push('pp. ' + e(m.pages.replace('-', '–'))); if (m.year) parts.push(e(m.year)); }
+  if (m.venue_type === 'conference') { if (m.venue) parts.push(`in ${i('Proc. ' + m.venue)}`); if (m.year) parts.push(e(m.year)); if (pg) parts.push(pg); }
+  else { if (m.venue) parts.push(i(m.venue)); if (m.volume) parts.push('vol. ' + e(m.volume)); if (m.issue) parts.push('no. ' + e(m.issue)); if (pg) parts.push(pg); if (m.year) parts.push(e(m.year)); }
   if (m.doi) parts.push('doi: ' + e(normDoi(m.doi)));
-  return `${e(au)}, “${e((m.title || '').replace(/\.$/, ''))},” ${parts.join(', ')}.`;
+  const title = e((m.title || '').trim().replace(/\.$/, ''));
+  return `${au ? e(au) + ', ' : ''}“${title}${parts.length ? ',”' : '.”'}${parts.length ? ' ' + parts.join(', ') + '.' : ''}`;
 }
 const ascii = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]/g, '');
 const bibEsc = s => String(s || '').replace(/([&%$#_{}])/g, '\\$1');
@@ -984,43 +1005,356 @@ function citeModal(list) {
 }
 
 /* ---------------- Exports ---------------- */
-const DOC_CSS = `body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;font-size:11pt;line-height:1.6;color:#1b2330;margin:24px}
-h1{font-size:18pt;margin:0 0 6px;color:#1f4e79}h2{font-size:14pt;color:#1f4e79;border-bottom:2px solid #1f4e79;padding-bottom:4px;margin-top:22px}h3{font-size:11.5pt;margin:12px 0 4px}
-table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #c9c4b8;padding:6px 8px;vertical-align:top;text-align:start;font-size:10pt}th{background:#eef2f7}
-.meta{color:#5d6675;font-size:10pt}.stated{color:#1f4e79;font-weight:bold}.inferred{color:#9a6212;font-weight:bold}.absent{color:#6b7280;font-style:italic}.foot{color:#6b7280;font-size:9pt;margin-top:24px;border-top:1px solid #ccc;padding-top:6px}
-p{margin:4px 0;white-space:pre-wrap}@page{margin:18mm}`;
-const tx = s => esc(s).replace(/\n/g, '<br>');
-const pgTxt = pages => (pages || []).length ? (S.lang === 'ar' ? 'ص ' : 'p. ') + pages.join(', ') : '';
-function analysisDoc(p) {
-  const a = p.analysis, m = a.meta || {}; const sl = s => `<span class="${s}">${t('leg_' + s)}</span>`;
-  const rowsF = FIELDS.map((f, i) => { const it = a.fields?.[f[0]] || { src:'absent' }; const src = it.src || 'inferred';
-    return `<tr><td style="width:24%"><b>${i + 1}. ${esc(lbl(f))}</b></td><td>${src === 'absent' ? `<span class="absent">${esc(absentText())}</span>` : tx(LT(it.v))}</td><td style="width:16%">${sl(src)}<br>${esc(pgTxt(it.pages))}${it.section && src !== 'absent' ? '<br>§ ' + esc(it.section) : ''}</td></tr>`; }).join('');
-  const crit = CRIT.map(c => { const x = a.critique?.[c[0]] || {}; return `<h3>${esc(lbl(c))} ${x.concern && x.concern !== 'na' ? `— ${t('c_' + x.concern)}` : ''}</h3><p>${tx(LT(x.text) || absentText())} <span class="meta">${esc(pgTxt(x.pages))}</span></p>`; }).join('');
-  const gaps = (a.gaps || []).map(g => `<tr><td>${tx(LT(g.text))}</td><td style="width:22%">${g.type === 'stated' ? sl('stated') : sl('inferred')}<br>${esc(pgTxt(g.pages))}</td></tr>`).join('');
-  const r = a.relevance || {};
-  const rel = `<p><b>${t('relevance')}:</b> ${relScore(p) == null ? '—' : relScore(p) + '/100'} (${t('leg_inferred')})</p>` + REL.map(x => `<h3>${esc(lbl(x))}</h3><p>${tx(LT(r[x[0]]) || absentText())}</p>`).join('');
-  const qs = (a.supervisor_questions || []).map((q, i) => `<h3>${i + 1}. ${tx(LT(q.q))}</h3><p>${tx(LT(q.a))} <span class="meta">${esc(pgTxt(q.pages))}</span></p>`).join('');
-  return `<h1>${esc(m.title || p.fileName)}</h1><div class="meta">${esc((m.authors || []).map(x => [x.given, x.family].filter(Boolean).join(' ')).join(', '))}${m.year ? ' · ' + esc(m.year) : ''}${m.venue ? ' · ' + esc(m.venue) : ''}</div>
-  <h2>${t('sectionMeta')}</h2><p dir="ltr" style="text-align:left"><b>APA 7:</b> ${apa(m)}</p><p dir="ltr" style="text-align:left"><b>IEEE:</b> ${ieee(m)}</p>
-  ${a.injection_warning ? `<p class="inferred">${t('injWarn')} ${esc(a.injection_warning)}</p>` : ''}
-  <h2>${t('t_extract')}</h2><table>${rowsF}</table>
-  <h2>${t('t_critique')}</h2>${crit}
-  <h2>${t('t_gaps')}</h2><p class="meta">${t('gapNote')}</p><table>${gaps}</table>
-  <h2>${t('t_rel')}</h2><p class="meta">${t('relNote')}</p>${rel}
-  <h2>${t('t_q')}</h2>${qs}
-  ${p.notes ? `<h2>${t('t_notes')}</h2><p>${tx(p.notes)}</p>` : ''}
-  <div class="foot">${t('generatedBy')} · ${t('analysedOn')}: ${p.analyzedAt ? fmtDate(p.analyzedAt) : ''} · ${esc(p.model || '')}</div>`;
+const DOC_FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">';
+const DOC_CSS_PLAIN = `
+@page{size:A4;margin:18mm 16mm 20mm;@bottom-center{content:"Research Lens AI   ·   " counter(page) " / " counter(pages);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:8pt;color:#8a93a0}}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;font-size:10.5pt;line-height:1.75;color:#1d2633;margin:0;background:#fff}
+.doc{max-width:182mm;margin:0 auto}
+bdi{unicode-bidi:isolate}
+table{border-collapse:collapse;width:100%}
+.cover{border-top:7px solid #1f4e79;padding-top:14px;margin-bottom:16px}
+.kicker{font-size:8.5pt;font-weight:600;color:#2c7a7b;letter-spacing:.04em}
+.kicker span{color:#9aa3ad;font-weight:400}
+h1{font-size:19pt;line-height:1.4;margin:8px 0 6px;color:#14324f;font-weight:700}
+.authors{font-size:10pt;color:#4b5563;margin:0 0 14px}
+.facts td{border:1px solid #e3ded3;padding:7px 10px;vertical-align:top;width:33.33%;font-size:9.5pt;line-height:1.5}
+.facts .k{display:block;font-size:7.5pt;color:#7b8490;font-weight:500;margin-bottom:1px}
+.facts .v{font-weight:600;color:#1d2633}
+.legend{font-size:8.5pt;color:#6b7280;margin:10px 0 0}
+h2{font-size:13.5pt;color:#14324f;margin:26px 0 10px;padding-bottom:6px;border-bottom:1.5px solid #d6dce4;font-weight:700;break-after:avoid;page-break-after:avoid}
+h2 .n{display:inline-block;min-width:24px;text-align:center;background:#1f4e79;color:#fff;font-size:9pt;font-weight:600;border-radius:4px;padding:1px 6px;margin-inline-end:9px;vertical-align:2px}
+h3{font-size:11pt;color:#14324f;margin:14px 0 6px;break-after:avoid;page-break-after:avoid}
+.exec{border:1px solid #d6dce4;background:#f6f8fb}
+.exec td{padding:12px 14px;vertical-align:top}
+.exec .side{width:30%;border-inline-start:1px solid #d6dce4;background:#eef2f7}
+.score{font-size:28pt;font-weight:700;color:#1f4e79;line-height:1.1}
+.score small{font-size:10pt;color:#7b8490;font-weight:500}
+.lbl{font-size:8pt;color:#7b8490;font-weight:600;margin:0 0 2px}
+.stat{font-size:9pt;margin:2px 0}
+.ft{border-top:1px solid #e3ded3}
+.ft tr{break-inside:avoid;page-break-inside:avoid}
+.ft td{border-bottom:1px solid #e8e4dc;padding:8px 10px;vertical-align:top;font-size:10pt}
+.ft td.l{width:26%;font-weight:600;color:#14324f;background:#faf9f6}
+.ft td.l .no{color:#9aa3ad;font-weight:500;margin-inline-end:4px}
+.ft tr.grp td{background:#1f4e79;color:#fff;font-weight:600;font-size:9.5pt;padding:5px 10px;border-bottom:0}
+.ev{margin-top:5px;font-size:8pt;color:#6b7280;line-height:1.5}
+.b{display:inline-block;padding:0 7px;border-radius:9px;font-size:7.5pt;font-weight:600;line-height:1.7;margin-inline-end:6px;white-space:nowrap}
+.b.stated{background:#e6eef7;color:#1f4e79}.b.inferred{background:#fbf0dc;color:#8a5a10}.b.absent{background:#eef0f2;color:#6b7280}
+.abs{color:#8a93a0;font-style:italic}
+.lv{display:inline-block;padding:1px 9px;border-radius:9px;font-size:8pt;font-weight:600;white-space:nowrap}
+.lv.low{background:#e3f3ea;color:#276749}.lv.medium{background:#fbf0dc;color:#8a5a10}.lv.high{background:#fbe3e3;color:#a62626}.lv.unclear,.lv.na{background:#eef0f2;color:#6b7280}
+.ct th{background:#eef2f7;color:#14324f;font-size:9pt;text-align:start;padding:7px 10px;border:1px solid #d6dce4}
+.ct td{border:1px solid #e3ded3;padding:8px 10px;vertical-align:top;font-size:9.8pt}
+.ct tr{break-inside:avoid;page-break-inside:avoid}
+.ct td.c1{width:24%;font-weight:600;color:#14324f}.ct td.c2{width:14%;text-align:center}
+.gap{border:1px solid #e3ded3;border-inline-start:4px solid #1f4e79;padding:8px 12px;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}
+.gap.inferred{border-inline-start-color:#c98a1b}
+.rel td{border-bottom:1px solid #e8e4dc;padding:8px 10px;vertical-align:top}
+.rel td.l{width:30%;font-weight:600;color:#14324f}
+.bar{height:8px;background:#e6eaf0;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:8px;background:#1f4e79}
+.q{border-inline-start:3px solid #2c7a7b;padding:3px 12px 3px;margin:0 0 12px;break-inside:avoid;page-break-inside:avoid}
+.q .qq{font-weight:600;color:#14324f}.q .qq .qn{color:#2c7a7b;margin-inline-end:6px}
+.q .qa{margin-top:3px}
+.note{border:1px solid #f0d9a8;background:#fdf6e7;color:#7a5410;padding:8px 12px;font-size:9pt;margin:0 0 12px;line-height:1.6}
+.note.info{border-color:#cfdcec;background:#f1f6fb;color:#1f4e79}
+.note.bad{border-color:#f0c4c4;background:#fdf0f0;color:#a62626}
+.cite{font-size:9.5pt;line-height:1.6;margin:0 0 8px;text-align:left}
+.cite b{color:#14324f}
+.notes{white-space:pre-wrap;border:1px dashed #cfd5dd;padding:10px 12px;font-size:10pt}
+.mxt th{background:#1f4e79;color:#fff;font-size:8.5pt;padding:6px 8px;border:1px solid #1f4e79;text-align:start}
+.mxt td{border:1px solid #d6dce4;padding:6px 8px;font-size:8.5pt;vertical-align:top;line-height:1.55}
+.mxt tr:nth-child(even) td{background:#f8f9fb}
+.mxt tr{break-inside:avoid;page-break-inside:avoid}
+.closing{margin-top:26px;padding-top:10px;border-top:2px solid #1f4e79;font-size:8.5pt;color:#6b7280;line-height:1.6}
+.closing b{color:#14324f}`;
+const RT = {
+  kicker:['تقرير تحليل ورقة علمية','Scientific Paper Analysis Report'], exec:['الملخص التنفيذي','Executive summary'], keyres:['أبرز النتائج','Key results'],
+  summary:['ملخص الورقة','Paper summary'], critInd:['مؤشرات التحليل النقدي','Critical-analysis indicators'], gapsN:['الفجوات البحثية','Research gaps'],
+  year:['سنة النشر','Year'], venue:['المجلة / المؤتمر','Journal / conference'], doi:['DOI','DOI'], method:['تصنيف المنهجية','Method category'], topics:['الموضوعات','Topics'],
+  date:['تاريخ التحليل','Analysed on'], model:['النموذج','Model'], mode:['طريقة القراءة','Reading mode'], pages:['صفحات الورقة','Paper pages'],
+  mode_text:['النص المستخرج','Extracted text'], mode_pdf:['قراءة بصرية كاملة','Full visual PDF'],
+  g1:['التعريف بالورقة','Paper identification'], g2:['الإطار البحثي','Research framing'], g3:['المنهجية والبيانات','Methodology & data'], g4:['التجارب والنتائج','Experiments & results'], g5:['التقييم والارتباط بالرسالة','Assessment & thesis relevance'],
+  crit:['المعيار','Criterion'], level:['مستوى القلق','Concern'], assess:['التقييم والأدلة','Assessment & evidence'],
+  stated:['فجوات صرّح بها المؤلفون','Gaps stated by the authors'], inferred:['فجوات مستنتجة تحتاج إلى تحقق','Inferred gaps (need verification)'],
+  relTitle:['درجة الارتباط برسالتك','Relevance to your thesis'], notScored:['لم تُقيَّم (الملف البحثي فارغ)','Not scored (empty profile)'],
+  stat_g:['مصرّح بها','stated'], stat_i:['مستنتجة','inferred'], legend:['دليل القراءة:','Reading key:'], pgWord:['ص','p.'],
+  disc:['تنبيه أكاديمي: أُعدّ هذا التقرير آليًا بواسطة Research Lens AI اعتمادًا على محتوى الورقة فقط. تمييز «ذكره المؤلفون» يعني وجود دليل نصي في الصفحات المشار إليها، أما «استنتاج الذكاء الاصطناعي» فهو تحليل يحتاج إلى تحقق الباحث ومشرفه قبل الاعتماد عليه أو الاستشهاد به.','Academic note: this report was generated by Research Lens AI from the paper content only. “Stated by authors” means textual evidence exists on the cited pages; “AI inference” is analysis that must be verified by the researcher and supervisor before being relied on or cited.'],
+};
+const rt = k => RT[k][S.lang === 'ar' ? 0 : 1];
+const tx = s => String(s ?? '').split('\n').map(l => bidiHTML(l.replace(/^\s*[-•]\s+/, '• '))).join('<br>');
+const pgTxt = pages => { const P = (pages || []).filter(n => +n > 0); return P.length ? `${rt('pgWord')} ${P.join(S.lang === 'ar' ? '، ' : ', ')}` : ''; };
+function evLine(src, pages, section) {
+  const bits = [`<span class="b ${src}">${t('leg_' + src)}</span>`];
+  if (src !== 'absent') { const pp = pgTxt(pages); if (pp) bits.push(esc(pp)); if (section) bits.push('§ <bdi dir="auto">' + esc(section) + '</bdi>'); }
+  return `<div class="ev">${bits.join(' &nbsp;·&nbsp; ').replace(/^(<span[^>]+>[^<]+<\/span>) &nbsp;·&nbsp; /, '$1 ')}</div>`;
 }
-function wrapDoc(title, body) { const dir = S.lang === 'ar' ? 'rtl' : 'ltr'; return `<!DOCTYPE html><html lang="${S.lang}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${DOC_CSS}</style></head><body dir="${dir}">${body}</body></html>`; }
+function analysisDocPlain(p) {
+  const a = p.analysis, m = a.meta || {}, sc = relScore(p);
+  const authors = (m.authors || []).map(x => [x.given, x.family].filter(Boolean).join(' ')).join(', ');
+  const fact = (k, v, ltr) => `<td><span class="k">${rt(k)}</span><span class="v">${v ? (ltr ? `<bdi dir="ltr">${esc(v)}</bdi>` : `<bdi dir="auto">${esc(v)}</bdi>`) : '<span class="abs">—</span>'}</span></td>`;
+  const mode = p.modeUsed === 'pdf' ? rt('mode_pdf') : rt('mode_text');
+  const cover = `<div class="cover"><div class="kicker">RESEARCH LENS AI <span>|</span> ${rt('kicker')}</div>
+    <h1 dir="auto">${esc(m.title || p.fileName)}</h1>${authors ? `<div class="authors" dir="auto">${esc(authors)}</div>` : ''}
+    ${(() => { const F = [['venue', m.venue], ['year', m.year, 1], ['doi', m.doi ? normDoi(m.doi) : '', 1], ['method', a.classification?.method_category], ['topics', (a.classification?.topics || []).join(' · ')], ['pages', p.numPages, 1], ['date', p.analyzedAt ? fmtDate(p.analyzedAt) : ''], ['model', p.model, 1], ['mode', mode]].filter(x => x[1] || ['venue','year','doi'].includes(x[0]));
+      const R = []; for (let i = 0; i < F.length; i += 3) R.push('<tr>' + F.slice(i, i + 3).map(x => fact(x[0], x[1], x[2])).join('') + (F.slice(i, i + 3).length < 3 ? '<td style="border:0"></td>'.repeat(3 - F.slice(i, i + 3).length) : '') + '</tr>'); return `<table class="facts">${R.join('')}</table>`; })()}
+    <div class="legend">${rt('legend')} <span class="b stated">${t('leg_stated')}</span><span class="b inferred">${t('leg_inferred')}</span><span class="b absent">${t('leg_absent')}</span></div></div>`;
+  const f = k => { const it = a.fields?.[k]; return it && it.src !== 'absent' ? LT(it.v) : ''; };
+  const cc = { high:0, medium:0, low:0, unclear:0 }; CRIT.forEach(c => { const v = a.critique?.[c[0]]?.concern; if (v in cc) cc[v]++; });
+  const G = a.gaps || [], gs = G.filter(g => g.type === 'stated'), gi = G.filter(g => g.type !== 'stated');
+  const exec = `<h2><span class="n">01</span>${rt('exec')}</h2><table class="exec"><tr><td>
+      <div class="lbl">${rt('summary')}</div><div dir="auto">${tx(f('summary') || absentText())}</div>
+      <div class="lbl" style="margin-top:10px">${rt('keyres')}</div><div dir="auto">${tx(f('results') || absentText())}</div></td>
+    <td class="side"><div class="lbl">${rt('relTitle')}</div>${sc == null ? `<div class="stat abs">${rt('notScored')}</div>` : `<div class="score">${sc}<small> / 100</small></div><div class="bar"><i style="width:${sc}%"></i></div>`}
+      <div class="lbl" style="margin-top:12px">${rt('critInd')}</div>${['high','medium','low','unclear'].map(k => cc[k] ? `<div class="stat"><span class="lv ${k}">${t('c_' + k)}</span> &nbsp;${cc[k]}</div>` : '').join('')}
+      <div class="lbl" style="margin-top:12px">${rt('gapsN')}</div><div class="stat">${gs.length} ${rt('stat_g')} · ${gi.length} ${rt('stat_i')}</div></td></tr></table>`;
+  const groups = [['g1', 0, 6], ['g2', 6, 13], ['g3', 13, 20], ['g4', 20, 23], ['g5', 23, 30]];
+  const rows = groups.map(([g, s, e]) => `<tr class="grp"><td colspan="2">${rt(g)}</td></tr>` + FIELDS.slice(s, e).map((fd, j) => {
+    const it = a.fields?.[fd[0]] || { src:'absent' }; const src = ['stated','inferred','absent'].includes(it.src) ? it.src : 'inferred';
+    return `<tr><td class="l"><span class="no">${s + j + 1}.</span>${esc(lbl(fd))}</td><td>${src === 'absent' ? `<span class="abs">${esc(absentText())}</span>` : `<div dir="auto">${tx(LT(it.v))}</div>${evLine(src, it.pages, it.section)}`}</td></tr>`; }).join('')).join('');
+  const crit = `<table class="ct"><tr><th>${rt('crit')}</th><th style="text-align:center">${rt('level')}</th><th>${rt('assess')}</th></tr>${CRIT.map(c => { const x = a.critique?.[c[0]] || {}; const lv = ['low','medium','high','unclear','na'].includes(x.concern) ? x.concern : 'unclear';
+    return `<tr><td class="c1">${esc(lbl(c))}</td><td class="c2">${lv === 'na' ? '—' : `<span class="lv ${lv}">${t('c_' + lv)}</span>`}</td><td><div dir="auto">${tx(LT(x.text) || absentText())}</div>${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</td></tr>`; }).join('')}</table>`;
+  const gapBlk = (arr, type) => `<h3>${rt(type)} (${arr.length})</h3>` + (arr.length ? arr.map((g, i) => `<div class="gap ${type}"><div dir="auto">${i + 1}. ${tx(LT(g.text))}</div><div class="ev">${g.theme ? '<bdi dir="ltr">' + esc(g.theme) + '</bdi> &nbsp;·&nbsp; ' : ''}${esc(pgTxt(g.pages))}</div></div>`).join('') : `<p class="abs">${esc(absentText())}</p>`);
+  const r = a.relevance || {};
+  const rel = `<table class="rel">${REL.map(x => `<tr><td class="l">${esc(lbl(x))}</td><td dir="auto">${tx(LT(r[x[0]]) || absentText())}</td></tr>`).join('')}</table>`;
+  const qs = (a.supervisor_questions || []).map((q, i) => `<div class="q"><div class="qq" dir="auto"><span class="qn">${i + 1}.</span>${tx(LT(q.q))}</div><div class="qa" dir="auto">${tx(LT(q.a))}</div>${pgTxt(q.pages) ? `<div class="ev">${esc(pgTxt(q.pages))}</div>` : ''}</div>`).join('');
+  let n = 1; const H = s => `<h2><span class="n">${String(++n).padStart(2, '0')}</span>${s}</h2>`;
+  return `<div class="doc">${cover}
+  ${a.injection_warning ? `<div class="note bad">${t('injWarn')} ${esc(a.injection_warning)}</div>` : ''}
+  ${exec}
+  ${H(t('sectionMeta'))}<p class="cite" dir="ltr"><b>APA 7</b><br>${apa(m)}</p><p class="cite" dir="ltr"><b>IEEE</b><br>${ieee(m)}</p>
+  ${H(t('t_extract'))}<table class="ft">${rows}</table>
+  ${H(t('t_critique'))}${crit}
+  ${H(t('t_gaps'))}<div class="note info">${t('gapNote')}</div>${gapBlk(gs, 'stated')}${gapBlk(gi, 'inferred')}
+  ${H(t('t_rel'))}<div class="note">${t('relNote')}</div>${rel}
+  ${H(t('t_q'))}<p style="color:#6b7280;font-size:9pt;margin-top:0">${t('qNote')}</p>${qs}
+  ${p.notes ? H(t('t_notes')) + `<div class="notes" dir="auto">${esc(p.notes)}</div>` : ''}
+  <div class="closing">${rt('disc')}<br><b>Research Lens AI</b> · <bdi>${p.analyzedAt ? fmtDate(p.analyzedAt) : ''}</bdi> · <bdi dir="ltr">${esc(p.model || '')}</bdi></div></div>`;
+}
+function wrapDoc(title, body, css = DOC_CSS_PLAIN) { const dir = S.lang === 'ar' ? 'rtl' : 'ltr'; return `<!DOCTYPE html><html lang="${S.lang}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title>${DOC_FONT}<style>${css}</style></head><body dir="${dir}">${body}</body></html>`; }
 function exportWord(title, body) {
   const dir = S.lang === 'ar' ? 'rtl' : 'ltr';
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="${S.lang}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>${DOC_CSS}</style></head><body dir="${dir}">${body}</body></html>`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="${S.lang}" dir="${dir}"><head><meta charset="utf-8"><title>${esc(title)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>${DOC_CSS_PLAIN.replace(/@page\{[^}]*\{[^}]*\}\}/, '@page{size:21cm 29.7cm;margin:2cm 1.8cm}')}</style></head><body dir="${dir}">${body}</body></html>`;
   downloadBlob(safeName(title) + '.doc', '﻿' + html, 'application/msword');
 }
-function exportPdf(title, body) {
-  const ifr = document.createElement('iframe'); ifr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(ifr);
-  const d = ifr.contentWindow.document; d.open(); d.write(wrapDoc(title, body)); d.close();
-  setTimeout(() => { try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (e) { downloadBlob(safeName(title) + '.html', wrapDoc(title, body), 'text/html'); } setTimeout(() => ifr.remove(), 60000); }, 600);
+function exportPdf(title, body, css = premiumCSS()) {
+  const ifr = document.createElement('iframe'); ifr.style.cssText = 'position:fixed;width:900px;height:0;border:0;right:0;bottom:0;visibility:hidden'; document.body.appendChild(ifr);
+  const w = ifr.contentWindow, d = w.document; d.open(); d.write(wrapDoc(title, body, css)); d.close();
+  let done = false;
+  const go = () => { if (done) return; done = true; try { w.focus(); w.print(); } catch (e) { downloadBlob(safeName(title) + '.html', wrapDoc(title, body, css), 'text/html'); } setTimeout(() => ifr.remove(), 60000); };
+  setTimeout(() => { const fr = d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve(); Promise.race([fr, new Promise(r => setTimeout(r, 2500))]).then(() => setTimeout(go, 200)); }, 400);
+}
+
+/* ---------- Premium PDF report ---------- */
+const PR = {
+  brandSub:['تقرير القراءة النقدية','Critical Reading Report'], kind:['تقرير القراءة النقدية للورقة العلمية','Critical Reading Report'],
+  forThesis:['أُعدّ في ضوء رسالة','Prepared in light of the thesis'], cvRel:['درجة الارتباط برسالتك','Relevance to your thesis'], cvHigh:['محاور نقدية مرتفعة القلق','High-concern critique axes'], cvGaps:['فجوات بحثية مرصودة','Research gaps identified'],
+  cvDate:['تاريخ التحليل','Analysed on'], cvModel:['النموذج','Model'], cvMode:['طريقة القراءة','Reading mode'], cvVenue:['النشر','Publication'],
+  glance:['الصورة الكاملة في صفحة','The paper at a glance'], glanceSub:['خلاصة بصرية لنتائج القراءة النقدية','A visual synthesis of the critical reading'],
+  verdict:['خلاصة الحكم','Overall assessment'], evidence:['بنية الأدلة في العناصر الثلاثين','Evidence profile of the 30 elements'],
+  evStated:['مدعوم بنص المؤلفين','Backed by authors\' text'], evInf:['استنتاج تحليلي','Analytical inference'], evAbs:['غير مذكور','Not reported'],
+  heat:['خريطة القلق المنهجي','Methodological concern map'], gapsT:['الفجوات البحثية','Research gaps'], keyRes:['أبرز النتائج المعلنة','Key reported results'],
+  s1:['الاستشهاد المرجعي','Citation'], s1d:['صيغ جاهزة للنسخ في قائمة المراجع','Ready-to-use reference formats'],
+  s2:['العناصر الأكاديمية المستخرجة','Extracted academic elements'], s2d:['ثلاثون عنصرًا موثّقة برقم الصفحة والقسم','Thirty elements traced to page and section'],
+  s3:['التحليل النقدي','Critical analysis'], s3d:['أحد عشر محورًا لتقييم صلابة البحث','Eleven axes assessing the study\'s rigour'],
+  s4:['الفجوات البحثية','Research gaps'], s4d:['ما صرّح به المؤلفون، وما يستنتجه التحليل','What the authors state, and what the analysis infers'],
+  s5:['الربط برسالتك','Link to your thesis'], s5d:['كيف تخدم هذه الورقة مشروعك البحثي','How this paper serves your research'],
+  s6:['الاستعداد لاجتماع المشرف','Supervisor meeting prep'], s6d:['عشرة أسئلة نقدية مع إجابات مستندة إلى الورقة','Ten critical questions with grounded answers'],
+  s7:['ملاحظات الباحث','Researcher notes'],
+  ansLbl:['الإجابة المستندة إلى الورقة','Answer grounded in the paper'], gStated:['صرّح بها المؤلفون','Stated by the authors'], gInf:['مستنتجة وتحتاج تحقق','Inferred — verify'],
+  method:['منهجية هذا التقرير وحدوده','About this report'],
+  methodTxt:['أُعدّ هذا التقرير آليًا بواسطة Research Lens AI اعتمادًا على نص الورقة وحده، دون الرجوع إلى مصادر خارجية. كل عنصر موسوم بمصدره: «مدعوم بنص المؤلفين» يعني وجود دليل في الصفحات المشار إليها، و«استنتاج تحليلي» يعني حكمًا تحليليًا يحتاج إلى تحقق الباحث ومشرفه قبل الاعتماد عليه أو الاستشهاد به. الفجوات المستخرجة محدودة بنطاق هذه الورقة، ولا تعني وجود فجوة في المجال كله.','This report was generated by Research Lens AI from the paper text alone, without external sources. Each element is tagged by provenance: “backed by authors’ text” means evidence exists on the cited pages; “analytical inference” is a judgment that must be verified by the researcher and supervisor before being relied upon or cited. Gaps are limited to this paper’s scope and do not imply field-wide gaps.'],
+  sig:['Research Lens AI — مساعد بحثي للقراءة النقدية','Research Lens AI — critical reading assistant'], na:['—','—'],
+};
+const pr = k => PR[k][S.lang === 'ar' ? 0 : 1];
+const LENS_SVG = `<svg class="cv-lens" viewBox="0 0 400 400" fill="none" stroke="#d8bd8a"><circle cx="200" cy="200" r="190" stroke-width=".6" opacity=".35"/><circle cx="200" cy="200" r="150" stroke-width=".6" opacity=".3"/><circle cx="200" cy="200" r="110" stroke-width=".8" opacity=".28"/><circle cx="200" cy="200" r="70" stroke-width="1" opacity=".25"/><circle cx="200" cy="200" r="30" stroke-width="1.2" opacity=".3"/><path d="M200 0v400M0 200h400" stroke-width=".4" opacity=".2"/></svg>`;
+function premiumCSS() {
+  const ar = S.lang === 'ar';
+  return `
+@page{size:A4;margin:22mm 18mm 20mm;
+ @top-right{content:"${ar ? 'RESEARCH LENS AI' : pr('brandSub')}";font-family:${ar ? "'Source Serif 4',serif" : "'IBM Plex Sans Arabic',sans-serif"};font-size:7pt;font-weight:600;letter-spacing:.18em;color:#b08d57;vertical-align:bottom;padding-bottom:4mm}
+ @top-left{content:"${ar ? pr('brandSub') : 'RESEARCH LENS AI'}";font-family:${ar ? "'IBM Plex Sans Arabic',sans-serif" : "'Source Serif 4',serif"};font-size:7.5pt;color:#8a93a0;vertical-align:bottom;padding-bottom:4mm;letter-spacing:${ar ? '0' : '.18em'}}
+ @bottom-center{content:counter(page);font-family:'Source Serif 4',serif;font-size:9pt;font-weight:600;color:#0f2a44}}
+@page:first{margin:0;@top-right{content:none}@top-left{content:none}@bottom-center{content:none}}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;font-size:10.2pt;line-height:1.8;color:#1a2433}
+bdi{unicode-bidi:isolate}
+.serif{font-family:'Source Serif 4',Georgia,serif}
+.ar-display{font-family:'Amiri','IBM Plex Sans Arabic',serif}
+/* cover */
+.cover{width:210mm;height:297mm;background:#0f2a44;background-image:radial-gradient(ellipse at 85% 10%,#1d4468 0%,transparent 55%),radial-gradient(ellipse at 10% 95%,#16385a 0%,transparent 50%);color:#fff;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+.cv-lens{position:absolute;width:150mm;height:150mm;${ar ? 'left' : 'right'}:-45mm;top:-35mm}
+.cv-in{position:absolute;inset:24mm 22mm 20mm}
+.cv-brand{display:flex;justify-content:space-between;align-items:center;font-size:8pt;color:#d8bd8a}
+.cv-brand .b1{font-family:'Source Serif 4',serif;letter-spacing:.32em;font-weight:600}
+.cv-brand .b2{letter-spacing:.02em;color:#c9d3df}
+.cv-rule{height:1px;background:linear-gradient(${ar ? 'to left' : 'to right'},#d8bd8a,rgba(216,189,138,.05));margin-top:5mm}
+.cv-kind{margin-top:44mm;font-family:'Amiri',serif;font-size:17pt;color:#d8bd8a}
+.cv-title{font-family:'Source Serif 4','Amiri',serif;font-weight:600;font-size:29pt;line-height:1.22;margin:5mm 0 6mm;color:#fff;text-align:${ar ? 'right' : 'left'}}
+.cv-authors{font-size:10.5pt;color:#c9d3df;line-height:1.7;text-align:${ar ? 'right' : 'left'}}
+.cv-thesis{margin-top:9mm;padding:4mm 5mm;border:1px solid rgba(216,189,138,.35);border-radius:2mm;font-size:9.5pt;color:#e7ecf2;max-width:150mm}
+.cv-thesis i{display:block;font-style:normal;font-size:7.5pt;color:#d8bd8a;letter-spacing:.06em;margin-bottom:1mm}
+.cv-stats{position:absolute;bottom:42mm;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
+.cv-stat{border-top:1px solid rgba(216,189,138,.55);padding-top:4mm}
+.cv-stat b{display:block;font-family:'Source Serif 4',serif;font-size:32pt;line-height:1;color:#d8bd8a;font-weight:600}
+.cv-stat b small{font-size:12pt;color:#9fb0c3;font-weight:400}
+.cv-stat span{display:block;margin-top:2mm;font-size:8.8pt;color:#c9d3df}
+.cv-foot{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6mm;font-size:8.5pt;color:#e7ecf2;border-top:1px solid rgba(255,255,255,.12);padding-top:4mm}
+.cv-foot i{display:block;font-style:normal;font-size:7pt;color:#d8bd8a;letter-spacing:.06em}
+/* section heads */
+.sh{display:flex;align-items:flex-end;gap:5mm;margin:0 0 6mm;padding-bottom:3.5mm;border-bottom:1.2px solid #0f2a44;break-after:avoid;page-break-after:avoid}
+.sh .num{font-family:'Source Serif 4',serif;font-size:36pt;line-height:.85;color:#b08d57;font-weight:600}
+.sh h2{font-family:'Amiri','Source Serif 4',serif;font-size:21pt;line-height:1.25;color:#0f2a44;margin:0;font-weight:700}
+.sh p{margin:0;color:#7b8490;font-size:8.8pt;line-height:1.4}
+.newpage{break-before:page;page-break-before:always}
+.mt{margin-top:11mm}
+/* glance */
+.verdict{position:relative;background:#fbf8f1;border-inline-start:3px solid #b08d57;padding:5mm 7mm 5mm 7mm;font-family:'Amiri','IBM Plex Sans Arabic',serif;font-size:13.5pt;line-height:1.85;color:#0f2a44;margin-bottom:6mm}
+.verdict i{display:block;font-style:normal;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:7.8pt;color:#b08d57;font-weight:600;letter-spacing:.04em;margin-bottom:1mm}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.panel{border:1px solid #e8e2d5;border-radius:2.5mm;padding:4.5mm 5mm;background:#fff;break-inside:avoid}
+.panel h4{margin:0 0 3mm;font-size:8.4pt;color:#b08d57;font-weight:600;letter-spacing:.03em}
+.gauge{display:flex;align-items:center;gap:5mm}
+.gauge svg{width:46mm;height:27mm;flex-shrink:0}
+.gauge .gv{font-family:'Source Serif 4',serif;font-size:30pt;font-weight:600;color:#0f2a44;line-height:1}
+.gauge .gv small{font-size:11pt;color:#9aa3ad;font-weight:400}
+.gauge p{margin:1mm 0 0;font-size:8.6pt;color:#5d6675;line-height:1.55}
+.evbar{display:flex;height:6mm;border-radius:1.5mm;overflow:hidden;margin:1mm 0 3mm}
+.evbar span{display:block;height:100%}
+.evleg{display:flex;flex-wrap:wrap;gap:2mm 5mm;font-size:8.4pt;color:#3d4756}
+.evleg b{font-family:'Source Serif 4',serif;font-size:11pt;color:#0f2a44;margin-inline-end:1mm}
+.dot{display:inline-block;width:2.4mm;height:2.4mm;border-radius:50%;margin-inline-end:1.5mm;vertical-align:middle}
+.heat .hr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3mm;padding:1.3mm 0;border-bottom:1px solid #f1ede4;font-size:8.8pt}
+.heat .hr:last-child{border-bottom:0}
+.meter{display:flex;gap:.8mm}
+.meter i{display:block;width:6mm;height:2.6mm;border-radius:.6mm;background:#ece8df}
+.chips{display:flex;flex-wrap:wrap;gap:1.5mm}
+.chip{display:inline-block;padding:.4mm 2.6mm;border-radius:9mm;font-size:8pt;background:#f3efe6;color:#3d4756}
+.chip.s{background:#e6edf5;color:#0f2a44}.chip.i{background:#f8eedb;color:#8a5a10}
+.kres{font-size:9.4pt;line-height:1.75}
+/* fields */
+.grp{display:flex;align-items:center;gap:3mm;margin:7mm 0 1mm;color:#b08d57;font-weight:600;font-size:9.2pt;break-after:avoid;page-break-after:avoid}
+.grp:first-of-type{margin-top:0}
+.grp em{font-style:normal;font-family:'Source Serif 4',serif;letter-spacing:.12em;font-size:7.8pt;color:#9aa3ad}
+.grp:after{content:"";flex:1;height:1px;background:#e8e2d5}
+.fr{display:grid;grid-template-columns:42mm 1fr;gap:6mm;padding:3.2mm 0;border-bottom:1px solid #f1ede4;break-inside:avoid;page-break-inside:avoid}
+.fr .k{font-weight:600;color:#0f2a44;font-size:9.8pt;line-height:1.5}
+.fr .k small{display:block;font-family:'Source Serif 4',serif;font-weight:600;font-size:8pt;color:#b08d57;letter-spacing:.05em}
+.fr .v{font-size:10pt}
+.fr.abs .v{color:#9aa3ad;font-style:italic}
+.ev{margin-top:1.6mm;font-size:7.8pt;color:#7b8490;line-height:1.5}
+.tag{display:inline-block;padding:0 2.2mm;border-radius:9mm;font-size:7.3pt;font-weight:600;line-height:1.75;margin-inline-end:2mm;white-space:nowrap}
+.tag.stated{background:#e6edf5;color:#0f2a44}.tag.inferred{background:#f8eedb;color:#8a5a10}.tag.absent{background:#eff0f2;color:#7b8490}
+/* critique */
+.cc{border:1px solid #e8e2d5;border-inline-start:4px solid #9aa3ad;border-radius:2mm;padding:3.6mm 5mm;margin-bottom:3.4mm;break-inside:avoid;page-break-inside:avoid}
+.cc .h{display:flex;justify-content:space-between;align-items:center;gap:4mm;margin-bottom:1.2mm}
+.cc .t{font-weight:700;color:#0f2a44;font-size:10.2pt}
+.lv{display:inline-block;padding:.2mm 3mm;border-radius:9mm;font-size:7.6pt;font-weight:600;white-space:nowrap}
+.cc.high{border-inline-start-color:#b4432f}.cc.medium{border-inline-start-color:#c58b2a}.cc.low{border-inline-start-color:#3f7d5a}
+.lv.high{background:#f8e3de;color:#9b3523}.lv.medium{background:#f8eedb;color:#8a5a10}.lv.low{background:#e2efe7;color:#2f6346}.lv.unclear,.lv.na{background:#eff0f2;color:#6b7280}
+/* gaps */
+.gcol h3{font-size:10pt;margin:0 0 3mm;color:#0f2a44;display:flex;align-items:center;gap:2mm}
+.gc{border-radius:2mm;padding:3.4mm 4.5mm;margin-bottom:3mm;break-inside:avoid;page-break-inside:avoid;font-size:9.6pt;line-height:1.7}
+.gc.s{background:#f1f5fa;border:1px solid #dbe4ee}.gc.i{background:#fcf7ec;border:1px solid #efe1c2}
+.gc .th{display:block;font-family:'Source Serif 4',serif;font-size:7.8pt;color:#b08d57;letter-spacing:.04em;margin-bottom:.8mm}
+.note{border:1px solid #efe1c2;background:#fcf7ec;color:#7a5410;padding:3mm 4.5mm;font-size:8.6pt;line-height:1.65;border-radius:2mm;margin:0 0 5mm}
+.note.info{border-color:#dbe4ee;background:#f1f5fa;color:#0f2a44}
+.note.bad{border-color:#f0c4bb;background:#fbefec;color:#9b3523}
+/* relevance */
+.rel-top{break-inside:avoid;page-break-inside:avoid;display:grid;grid-template-columns:62mm 1fr;gap:6mm;align-items:center;margin-bottom:5mm}
+.rc{border-top:2px solid #0f2a44;padding-top:2.5mm;break-inside:avoid;page-break-inside:avoid}
+.rc h5{margin:0 0 1mm;font-size:9.4pt;color:#0f2a44}
+.rc div{font-size:9.4pt;line-height:1.7}
+/* questions */
+.qa{display:grid;grid-template-columns:10mm 1fr;gap:4mm;margin-bottom:5mm;break-inside:avoid;page-break-inside:avoid}
+.qa .n{width:9.5mm;height:9.5mm;border-radius:50%;background:#0f2a44;color:#d8bd8a;font-family:'Source Serif 4',serif;font-weight:600;font-size:10.5pt;display:flex;align-items:center;justify-content:center}
+.qa .q{font-weight:700;color:#0f2a44;font-size:10.3pt;line-height:1.6;padding-top:1mm}
+.qa .a{margin-top:2mm;padding:2.6mm 4.5mm;background:#faf8f3;border-radius:2mm;font-size:9.6pt;line-height:1.7}
+.qa .a i{display:block;font-style:normal;color:#b08d57;font-weight:600;font-size:7.6pt;margin-bottom:.6mm}
+/* citation */
+.cite{border:1px solid #e8e2d5;border-radius:2mm;padding:4mm 5mm;margin-bottom:3.5mm;direction:ltr;text-align:left;font-family:'Source Serif 4',Georgia,serif;font-size:10pt;line-height:1.65}
+.cite b{display:block;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:7.8pt;color:#b08d57;letter-spacing:.12em;margin-bottom:1mm}
+.notes{white-space:pre-wrap;border:1px dashed #d4cbb8;border-radius:2mm;padding:4mm 5mm;font-size:10pt}
+.closing{margin-top:12mm;border-top:1.2px solid #0f2a44;padding-top:5mm;break-inside:avoid;page-break-inside:avoid}
+.closing h4{font-family:'Amiri',serif;font-size:13pt;color:#0f2a44;margin:0 0 2mm}
+.closing p{margin:0;font-size:8.6pt;color:#5d6675;line-height:1.75}
+.closing .sig{margin-top:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#9aa3ad}
+.closing .sig b{font-family:'Source Serif 4',serif;color:#b08d57;letter-spacing:.14em;font-weight:600}`;
+}
+const LVC = { high:'#b4432f', medium:'#c58b2a', low:'#3f7d5a', unclear:'#c3c8cf', na:'#c3c8cf' };
+function meterHTML(lv) { const n = lv === 'low' ? 1 : lv === 'medium' ? 2 : lv === 'high' ? 3 : 0; return `<span class="meter">${[0, 1, 2].map(i => `<i style="${i < n ? 'background:' + LVC[lv] : (lv === 'unclear' ? 'background:repeating-linear-gradient(45deg,#e4e6ea 0 2px,#f6f7f8 2px 4px)' : '')}"></i>`).join('')}</span>`; }
+function gaugeSVG(sc) {
+  const len = Math.PI * 50, v = sc == null ? 0 : len * sc / 100;
+  return `<svg viewBox="0 0 120 68"><path d="M10 62 A50 50 0 0 1 110 62" stroke="#ece8df" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M10 62 A50 50 0 0 1 110 62" stroke="#0f2a44" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${v.toFixed(1)} 400"/><circle cx="${(60 - 50 * Math.cos(Math.PI * (sc || 0) / 100)).toFixed(1)}" cy="${(62 - 50 * Math.sin(Math.PI * (sc || 0) / 100)).toFixed(1)}" r="4.2" fill="#d8bd8a" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
+function analysisDoc(p) {
+  const a = p.analysis, m = a.meta || {}, sc = relScore(p), prof = getProfile();
+  const num = i => String(i).padStart(2, '0');
+  const authors = (m.authors || []).map(x => [x.given, x.family].filter(Boolean).join(' ')).join(', ');
+  const fsrc = k => { const it = a.fields?.[k]; return ['stated','inferred','absent'].includes(it?.src) ? it.src : (it ? 'inferred' : 'absent'); };
+  const fval = k => { const it = a.fields?.[k]; return it && it.src !== 'absent' ? LT(it.v) : ''; };
+  const ev = { stated:0, inferred:0, absent:0 }; FIELDS.forEach(f => ev[fsrc(f[0])]++);
+  const lvOf = k => { const c = a.critique?.[k]?.concern; return ['low','medium','high','unclear','na'].includes(c) ? c : 'unclear'; };
+  const highN = CRIT.filter(c => lvOf(c[0]) === 'high').length;
+  const G = a.gaps || [], gs = G.filter(g => g.type === 'stated'), gi = G.filter(g => g.type !== 'stated');
+  const mode = p.modeUsed === 'pdf' ? rt('mode_pdf') : rt('mode_text');
+  const pub = [m.venue, m.year].filter(Boolean).join(' · ');
+  // cover
+  const cover = `<section class="cover">${LENS_SVG}<div class="cv-in">
+    <div class="cv-brand"><span class="b1">RESEARCH LENS AI</span><span class="b2">${pr('brandSub')}</span></div><div class="cv-rule"></div>
+    <div class="cv-kind">${pr('kind')}</div>
+    <div class="cv-title" dir="auto">${esc(m.title || p.fileName)}</div>
+    ${authors ? `<div class="cv-authors" dir="auto">${esc(authors)}</div>` : ''}
+    ${prof.title ? `<div class="cv-thesis"><i>${pr('forThesis')}</i><span dir="auto">${esc(prof.title)}</span></div>` : ''}
+    <div class="cv-stats" style="bottom:${prof.title ? 34 : 40}mm">
+      <div class="cv-stat"><b>${sc == null ? '—' : sc}${sc == null ? '' : '<small> / 100</small>'}</b><span>${pr('cvRel')}</span></div>
+      <div class="cv-stat"><b>${highN}<small> / ${CRIT.length}</small></b><span>${pr('cvHigh')}</span></div>
+      <div class="cv-stat"><b>${G.length}</b><span>${pr('cvGaps')}</span></div></div>
+    <div class="cv-foot">${pub ? `<div><i>${pr('cvVenue')}</i><bdi dir="auto">${esc(pub)}</bdi></div>` : ''}<div><i>${pr('cvDate')}</i><bdi>${p.analyzedAt ? fmtDate(p.analyzedAt) : '—'}</bdi></div><div><i>${pr('cvModel')}</i><bdi dir="ltr">${esc(p.model || '—')}</bdi></div><div><i>${pr('cvMode')}</i>${esc(mode)}</div></div>
+  </div></section>`;
+  const head = (n, k, d) => `<div class="sh"><span class="num">${n}</span><div><h2>${pr(k)}</h2>${d ? `<p>${pr(d)}</p>` : ''}</div></div>`;
+  // glance
+  const evTotal = FIELDS.length;
+  const glance = `<section>${head('00', 'glance', 'glanceSub')}
+    ${a.injection_warning ? `<div class="note bad">${t('injWarn')} ${esc(a.injection_warning)}</div>` : ''}
+    ${a.relevance?.explanation ? `<div class="verdict"><i>${pr('verdict')}</i><span dir="auto">${tx(LT(a.relevance.explanation))}</span></div>` : ''}
+    <div class="g2">
+      <div class="panel"><h4>${pr('cvRel')}</h4><div class="gauge">${gaugeSVG(sc)}<div><div class="gv">${sc == null ? '—' : sc}<small>${sc == null ? '' : ' / 100'}</small></div><p>${sc == null ? rt('notScored') : t('leg_inferred')}</p></div></div></div>
+      <div class="panel"><h4>${pr('evidence')}</h4><div class="evbar"><span style="width:${ev.stated / evTotal * 100}%;background:#0f2a44"></span><span style="width:${ev.inferred / evTotal * 100}%;background:#c58b2a"></span><span style="width:${ev.absent / evTotal * 100}%;background:#d9dde2"></span></div>
+        <div class="evleg"><span><span class="dot" style="background:#0f2a44"></span><b>${ev.stated}</b>${pr('evStated')}</span><span><span class="dot" style="background:#c58b2a"></span><b>${ev.inferred}</b>${pr('evInf')}</span><span><span class="dot" style="background:#d9dde2"></span><b>${ev.absent}</b>${pr('evAbs')}</span></div></div>
+      <div class="panel heat"><h4>${pr('heat')}</h4>${CRIT.map(c => `<div class="hr"><span>${esc(lbl(c))}</span>${meterHTML(lvOf(c[0]))}</div>`).join('')}
+        <div class="evleg" style="margin-top:2.5mm;font-size:7.6pt">${['high','medium','low'].map(k => `<span><span class="dot" style="background:${LVC[k]}"></span>${t('c_' + k)}</span>`).join('')}<span><span class="dot" style="background:repeating-linear-gradient(45deg,#d4d8de 0 2px,#f6f7f8 2px 4px)"></span>${t('c_unclear')}</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:5mm">
+        <div class="panel"><h4>${pr('gapsT')}</h4><div class="evleg" style="margin-bottom:2.5mm"><span><b>${gs.length}</b>${pr('gStated')}</span><span><b>${gi.length}</b>${pr('gInf')}</span></div><div class="chips">${gs.map(g => `<span class="chip s"><bdi dir="auto">${esc(g.theme || '')}</bdi></span>`).join('')}${gi.map(g => `<span class="chip i"><bdi dir="auto">${esc(g.theme || '')}</bdi></span>`).join('')}</div></div>
+        <div class="panel" style="flex:1"><h4>${pr('keyRes')}</h4><div class="kres" dir="auto">${tx(fval('results') || absentText())}</div></div>
+      </div>
+    </div></section>`;
+  // citations
+  const cites = `<section class="mt">${head('01', 's1', 's1d')}<div class="cite"><b>APA 7</b>${apa(m)}</div><div class="cite"><b>IEEE</b>${ieee(m)}</div></section>`;
+  // fields
+  const groups = [['g1', 0, 6], ['g2', 6, 13], ['g3', 13, 20], ['g4', 20, 23], ['g5', 23, 30]];
+  const ord = ['I','II','III','IV','V'];
+  const fields = `<section class="mt">${head('02', 's2', 's2d')}${groups.map(([g, s, e], gi2) => `<div class="grp"><em>${ord[gi2]}</em>${rt(g)}</div>` + FIELDS.slice(s, e).map((fd, j) => {
+      const it = a.fields?.[fd[0]] || {}; const src = fsrc(fd[0]); const pp = pgTxt(it.pages);
+      return `<div class="fr${src === 'absent' ? ' abs' : ''}"><div class="k"><small>${num(s + j + 1)}</small>${esc(lbl(fd))}</div><div class="v">${src === 'absent' ? esc(absentText()) : `<div dir="auto">${tx(LT(it.v))}</div><div class="ev"><span class="tag ${src}">${t('leg_' + src)}</span>${[pp ? esc(pp) : '', it.section ? '§ <bdi dir="auto">' + esc(it.section) + '</bdi>' : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>`}</div></div>`; }).join('')).join('')}</section>`;
+  // critique
+  const crit = `<section class="newpage">${head('03', 's3', 's3d')}${CRIT.map(c => { const x = a.critique?.[c[0]] || {}; const lv = lvOf(c[0]);
+      return `<div class="cc ${lv}"><div class="h"><span class="t">${esc(lbl(c))}</span>${lv === 'na' ? '' : `<span class="lv ${lv}">${t('c_' + lv)}</span>`}</div><div dir="auto">${tx(LT(x.text) || absentText())}</div>${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</div>`; }).join('')}</section>`;
+  // gaps
+  const gcards = (arr, cls) => arr.length ? arr.map(g => `<div class="gc ${cls}">${g.theme ? `<span class="th"><bdi dir="ltr">${esc(g.theme)}</bdi></span>` : ''}<div dir="auto">${tx(LT(g.text))}</div>${pgTxt(g.pages) ? `<div class="ev">${esc(pgTxt(g.pages))}</div>` : ''}</div>`).join('') : `<div class="ev">${esc(absentText())}</div>`;
+  const gaps = `<section class="newpage">${head('04', 's4', 's4d')}<div class="note info">${t('gapNote')}</div>
+    <div class="g2"><div class="gcol"><h3><span class="dot" style="background:#0f2a44"></span>${pr('gStated')} (${gs.length})</h3>${gcards(gs, 's')}</div><div class="gcol"><h3><span class="dot" style="background:#c58b2a"></span>${pr('gInf')} (${gi.length})</h3>${gcards(gi, 'i')}</div></div></section>`;
+  // relevance
+  const r = a.relevance || {};
+  const rel = `<section class="mt">${head('05', 's5', 's5d')}<div class="note">${t('relNote')}</div>
+    <div class="rel-top"><div class="panel"><div class="gauge">${gaugeSVG(sc)}<div class="gv">${sc == null ? '—' : sc}<small>${sc == null ? '' : ' / 100'}</small></div></div></div><div class="verdict" style="margin:0"><i>${esc(lbl(REL[0]))}</i><span dir="auto">${tx(LT(r.explanation) || absentText())}</span></div></div>
+    <div class="g2">${REL.slice(1).map(x => `<div class="rc"><h5>${esc(lbl(x))}</h5><div dir="auto">${tx(LT(r[x[0]]) || absentText())}</div></div>`).join('')}</div></section>`;
+  // questions
+  const qs = `<section class="newpage">${head('06', 's6', 's6d')}${(a.supervisor_questions || []).map((q, i) => `<div class="qa"><div class="n">${i + 1}</div><div><div class="q" dir="auto">${tx(LT(q.q))}</div><div class="a"><i>${pr('ansLbl')}${pgTxt(q.pages) ? ' · ' + esc(pgTxt(q.pages)) : ''}</i><span dir="auto">${tx(LT(q.a))}</span></div></div></div>`).join('')}</section>`;
+  const notes = p.notes ? `<section class="mt">${head('07', 's7')}<div class="notes" dir="auto">${esc(p.notes)}</div></section>` : '';
+  const closing = `<div class="closing"><h4>${pr('method')}</h4><p>${pr('methodTxt')}</p><div class="sig"><b>RESEARCH LENS AI</b><span><bdi>${p.analyzedAt ? fmtDate(p.analyzedAt) : ''}</bdi> · <bdi dir="ltr">${esc(p.model || '')}</bdi></span></div></div>`;
+  return cover + glance + cites + fields + crit + gaps + rel + qs + notes + closing;
 }
 
 /* ---------------- Matrix ---------------- */
@@ -1059,9 +1393,9 @@ function mxExport(kind) {
     XLSX.utils.book_append_sheet(wb, ws, 'Matrix'); XLSX.writeFile(wb, name + '.xlsx');
   } else {
     const W = comparability(mxList());
-    const body = `<h1>${t('mxTitle')}</h1>${W.length ? `<p class="inferred">⚠ ${t('mxWarn')} ${W.join(' · ')}</p>` : ''}<table><tr>${aoa[0].map(h => `<th>${esc(h)}</th>`).join('')}</tr>${aoa.slice(1).map(r => `<tr>${r.map(v => `<td>${tx(v)}</td>`).join('')}</tr>`).join('')}</table><div class="foot">${t('generatedBy')}</div>`;
-    const css = '<style>@page{size:landscape;margin:12mm}td,th{font-size:8.5pt}</style>';
-    kind === 'word' ? exportWord(t('mxTitle'), css + body) : exportPdf(t('mxTitle'), css + body);
+    const body = `<div class="cover"><div class="kicker">RESEARCH LENS AI <span>|</span> ${t('mxTitle')}</div><h1>${t('mxTitle')}</h1></div>${W.length ? `<div class="note">⚠ ${t('mxWarn')} ${W.join(' · ')}</div>` : ''}<table class="mxt"><tr>${aoa[0].map(h => `<th>${esc(h)}</th>`).join('')}</tr>${aoa.slice(1).map(r => `<tr>${r.map(v => `<td>${tx(v)}</td>`).join('')}</tr>`).join('')}</table><div class="closing">${t('generatedBy')}</div>`;
+    const css = '<style>@page{size:A4 landscape;margin:12mm}</style>';
+    kind === 'word' ? exportWord(t('mxTitle'), css + body) : exportPdf(t('mxTitle'), css + body, DOC_CSS_PLAIN);
   }
 }
 async function mxAICheck() {
@@ -1165,7 +1499,7 @@ const ACT = {
   openViewer: () => { document.body.classList.add('vopen'); renderPage(); }, closeViewer: () => document.body.classList.remove('vopen'),
   vPrev: () => { V.page--; renderPage(); }, vNext: () => { V.page++; renderPage(); }, vZoom: el => { V.zoom = Math.max(.5, Math.min(3, V.zoom + (+el.dataset.v) * .2)); renderPage(); },
   expPdf: el => { const p = getP(el.dataset.id); exportPdf(p.analysis.meta?.title || p.fileName, analysisDoc(p)); },
-  expWord: el => { const p = getP(el.dataset.id); exportWord(p.analysis.meta?.title || p.fileName, analysisDoc(p)); },
+  expWord: el => { const p = getP(el.dataset.id); exportWord(p.analysis.meta?.title || p.fileName, analysisDocPlain(p)); },
   cite: el => citeModal([getP(el.dataset.id)]),
   copyCite: el => copyText(S._cite[el.dataset.v]), dlCite: el => { const k = el.dataset.v; downloadBlob(S._cite.name + (k === 'bib' ? '.bib' : '.ris'), S._cite[k], k === 'bib' ? 'application/x-bibtex' : 'application/x-research-info-systems'); },
   chatOne: el => { S.chat.ids = [el.dataset.id]; S.chat.history = []; location.hash = '#/chat'; },
