@@ -101,7 +101,7 @@ textarea.input{resize:vertical;min-height:70px}
 .bar .fi{height:100%;background:var(--accent);border-radius:99px}
 .bar .ct{text-align:end;color:var(--muted);font-variant-numeric:tabular-nums}
 /* Upload */
-.drop{border:2px dashed var(--line);border-radius:var(--r);padding:44px 20px;text-align:center;cursor:pointer;background:var(--panel);transition:.15s}
+.drop{display:block;margin-top:16px;border:2px dashed var(--line);border-radius:var(--r);padding:44px 20px;text-align:center;cursor:pointer;background:var(--panel);transition:.15s}
 .drop:hover,.drop.over{border-color:var(--accent);background:var(--soft)}
 .drop svg{width:44px;height:44px;color:var(--accent)}
 .qitem{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -128,7 +128,7 @@ textarea.input{resize:vertical;min-height:70px}
 .selbar .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
 /* Paper view */
 .paper-head h2{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 6px}
-.paper-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start;margin-top:16px}
+.paper-grid{display:block;margin-top:16px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;scrollbar-width:thin}
 .tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
@@ -148,6 +148,7 @@ textarea.input{resize:vertical;min-height:70px}
 .src.inferred{background:var(--inferred-bg);color:var(--inferred)}
 .src.absent{background:var(--absent-bg);color:var(--absent)}
 .pg{border:1px solid var(--line);background:var(--soft);color:var(--accent);border-radius:7px;padding:0 7px;font-size:11.5px;cursor:pointer;font-weight:600;line-height:20px;font-variant-numeric:tabular-nums}
+.pg.static{cursor:default}.pg.static:hover{background:var(--soft);color:var(--accent);border-color:var(--line)}
 .pg:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .sec{font-size:11.5px;color:var(--muted)}
 .concern{font-size:11px;padding:1px 8px;border-radius:99px;font-weight:600}
@@ -230,6 +231,7 @@ ol.steps,ul.steps{padding-inline-start:22px;margin:6px 0 14px}ol.steps li,ul.ste
 .pgwrap{position:relative;display:inline-block}.hlbox{position:absolute;background:rgba(255,196,0,.38);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;animation:fl 1.4s ease}
 .src.not_used{background:#e4f1ef;color:#22665e}[data-theme=dark] .src.not_used{background:#12302c;color:#7fd1c4}.field.src-not_used{border-inline-start-color:#2c7a7b}
 table.dt tr.grow td{background:var(--soft);font-size:12.5px;color:var(--accent);padding:6px 10px}
+@media (max-width:640px){.upopts{grid-template-columns:1fr!important}}
 /* Responsive */
 @media (max-width:1150px){
   .paper-grid{grid-template-columns:1fr}
@@ -327,7 +329,7 @@ const T = {
   selected:['محدد','selected'], toMatrix:['مصفوفة مقارنة','Compare in matrix'], toChat:['محادثة','Chat'], exportRefs:['تصدير المراجع','Export references'], clearSel:['إلغاء التحديد','Clear'], selectAll:['تحديد الكل','Select all'],
   libEmpty:['المكتبة فارغة. ارفع أوراقك العلمية لتظهر هنا.','Your library is empty. Upload papers to see them here.'], relevance:['الارتباط','Relevance'],
   t_extract:['العناصر المستخرجة','Extracted elements'], t_critique:['التحليل النقدي','Critical analysis'], t_gaps:['الفجوات البحثية','Research gaps'], t_rel:['الربط برسالتك','Link to your thesis'], t_q:['أسئلة المشرف','Supervisor prep'], t_notes:['ملاحظاتي','My notes'],
-  leg_stated:['ذكره المؤلفون','Stated by authors'], leg_inferred:['استنتاج الذكاء الاصطناعي','AI inference'], leg_absent:['غير مذكور','Not mentioned'], clickPage:['اضغط رقم الصفحة للانتقال إليها في عارض PDF','Click a page number to jump to it in the PDF viewer'],
+  leg_stated:['ذكره المؤلفون','Stated by authors'], leg_inferred:['استنتاج الذكاء الاصطناعي','AI inference'], leg_absent:['غير مذكور','Not mentioned'], clickPage:['أرقام الصفحات تشير إلى صفحات ملف PDF الأصلي','Page numbers refer to the original PDF pages'],
   absent:['غير مذكور في الورقة','Not mentioned in the paper'],
   c_low:['قلق منخفض','Low concern'], c_medium:['قلق متوسط','Medium concern'], c_high:['قلق مرتفع','High concern'], c_unclear:['غير واضح','Unclear'], c_na:['—','—'],
   g_stated:['فجوة مصرّح بها من المؤلفين','Stated by authors'], g_inferred:['فجوة مستنتجة (تحتاج تحقق)','Inferred (needs verification)'],
@@ -416,7 +418,7 @@ Object.assign(T, {
   stageOf:['المرحلة','Stage'], stg_extract:['استخراج العناصر والأدلة','Extracting elements & evidence'], stg_details:['استخراج النتائج والدراسات السابقة','Extracting results & related work'], stg_analyze:['التحليل النقدي والتقييم','Critical analysis & scoring'], stg_verify:['التحقق من الأدلة ومطابقتها','Verifying evidence'],
   anaDepth:['عمق التحليل','Analysis depth'], dp_deep_o:['عميق: 4 مراحل مع تحقق (موصى به)','Deep: 4 stages with verification (recommended)'], dp_fast_o:['سريع: مرحلتان بدون تحقق — أقل تكلفة','Fast: 2 stages, no verification — cheaper'],
   depthHint:['التحليل العميق يقرأ الورقة على أربع مراحل: الاستخراج، ثم النتائج والدراسات السابقة، ثم النقد والتقييم، ثم مراجعة كل رقم واستنتاج مقابل المصدر. تُخزَّن الورقة مؤقتًا بين المراحل لتقليل التكلفة.','Deep analysis reads the paper in four stages: extraction, results & related work, critique & scoring, then verification of every number and claim. The paper is prompt-cached between stages to reduce cost.'],
-  m_auto:['قراءة شاملة متعددة الوسائط (موصى به)','Full multimodal reading (recommended)'], m_text:['نص فقط — الأقل تكلفة','Text only — cheapest'],
+  m_auto:['متعددة الوسائط (موصى بها)','Multimodal (recommended)'], m_text:['نص فقط — الأقل تكلفة','Text only — cheapest'],
   modeHint:['القراءة الشاملة ترسل ملف PDF نفسه، فيقرأ الذكاء الاصطناعي النصوص والجداول والصور والرسوم والمعادلات والمخططات والتعليقات أسفل الأشكال. تتحول تلقائيًا إلى النص فقط إذا تجاوز الملف 100 صفحة أو 32MB. خيار «نص فقط» أرخص لكنه قد يفقد معلومات الأشكال.','Full reading sends the PDF itself, so the AI reads text, tables, images, charts, equations, diagrams and captions. Falls back to text for files over 100 pages / 32MB. “Text only” is cheaper but may miss figure content.'],
   pf_meth:['المنهجية المقترحة','Proposed methodology'], pf_contrib:['المساهمات العلمية المقترحة','Proposed contributions'],
   qualityT:['مؤشرات جودة التحليل في مكتبتك','Analysis quality indicators in your library'], qualityNote:['مؤشرات آلية تُحسب بمطابقة مخرجات التحليل مع نص الورقة الأصلي، إضافة إلى دقة الاستخراج حسب مراجعتك البشرية.','Automatic indicators computed by matching outputs against the paper text, plus accuracy from your human review.'],
@@ -544,7 +546,7 @@ function LT(x, mode) {
   return S.lang === 'ar' ? (x.ar || x.en || '') : (x.en || x.ar || '');
 }
 const absentText = () => S.dlang === 'both' ? ABSENT.ar + ' / ' + ABSENT.en : (S.dlang === 'en' || (S.dlang === 'auto' && S.lang === 'en')) ? ABSENT.en : ABSENT.ar;
-const pagesHTML = (pages, q) => (Array.isArray(pages) ? pages : []).filter(n => Number.isFinite(+n) && +n > 0).slice(0, 12).map(n => `<button class="pg" data-act="goPage" data-page="${+n}"${q ? ` data-q="${esc(String(q).slice(0, 400))}"` : ''} title="${t('clickPage')}">${S.lang === 'ar' ? 'ص' : 'p.'}${+n}</button>`).join('');
+const pagesHTML = (pages, q) => (Array.isArray(pages) ? pages : []).filter(n => Number.isFinite(+n) && +n > 0).slice(0, 12).map(n => `<span class="pg static" title="${t('clickPage')}">${S.lang === 'ar' ? 'ص' : 'p.'}${+n}</span>`).join('');
 
 function toast(msg, kind = '') { const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg; $('#toasts').appendChild(el); setTimeout(() => el.remove(), kind === 'bad' ? 6000 : 3200); }
 function modal(html) { $('#modalCard').innerHTML = html; $('#modal').classList.remove('hidden'); }
@@ -659,6 +661,8 @@ STUDY-TYPE-AWARE JUDGMENT: judge the paper against the standards appropriate to 
 10. "quote" = verbatim excerpt in the paper's original language (≤ 40 words) or a precise cell reference for tables (e.g. "Table II, row 'Meta Learning', column 'Test Acc'"); "" only when nothing can be quoted.
 11. ${langRule(lang)}
 TERMINOLOGY (Arabic): use established Arabic scientific terminology as used in Arabic academic writing and by Arab language academies; at the first mention of a technical term write the Arabic term followed by the English term in parentheses, e.g. "فرط التخصيص (Overfitting)", "التحقق المتقاطع (Cross-validation)", "المعلمات الفائقة (Hyperparameters)", "استخراج الخصائص (Feature extraction)", "تسرب البيانات (Data leakage)", "حجم العينة (Sample size)", "فترة الثقة (Confidence interval)", "الدلالة الإحصائية (Statistical significance)", "تجربة عشوائية مضبوطة (Randomized controlled trial)", "مجموعة ضابطة (Control group)". If no well-established Arabic equivalent exists, keep the English term and add a short Arabic gloss. Never translate names of models, datasets, software, metrics or proper nouns, and never produce literal word-by-word translations of technical terms.
+DEFINITIONS & UNITS: define every technical term exactly as THIS paper uses it (e.g. in an ensemble context "meta learning" usually denotes stacking — a meta-model trained on the predictions of base models — not "learning to learn"; check which the paper means). Use one Arabic rendering per English term throughout. Copy values with their units; put units in metric names (e.g. "Inference time (ms)"); never convert between fractions and percentages (0.93 vs 93%).
+COUNTS: when stating how many items there are, count from the paper and account for composite groups (e.g. "6 acoustic features + 20 MFCC coefficients = 26 features").
 12. Output ONLY one valid JSON object — no markdown fences, no commentary. Separate list items inside TEXT with "\\n- ".`;
 }
 function auditorSystem(lang) {
@@ -690,10 +694,10 @@ Return:
  "fields": {
    "title": ITEM, "authors": ITEM, "year": ITEM, "venue": ITEM, "doi": ITEM, "keywords": ITEM,
    "summary": ITEM (simplified summary for a graduate student, src "inferred"),
-   "problem": ITEM, "gap": ITEM, "objectives": ITEM, "research_questions": ITEM, "hypotheses": ITEM, "contributions": ITEM,
+   "problem": ITEM, "gap": ITEM (the knowledge gap the paper says it addresses — not its limitations), "objectives": ITEM, "research_questions": ITEM, "hypotheses": ITEM, "contributions": ITEM,
    "methodology": ITEM (study type and design), "dataset": ITEM (data / sample / participants / materials), "dataset_size": ITEM (exact counts/durations/sample size), "model": ITEM (proposed model / method / intervention / instrument), "architecture": ITEM (structure of the model/system — for computational models every layer with its size/units and activation, from text AND figures; otherwise the study-design structure), "tools": ITEM,
    "setup": ITEM (procedure: splits, preprocessing, settings, protocol, follow-up), "baselines": ITEM (comparison/control groups or baselines), "metrics": ITEM (outcome measures / evaluation metrics), "results": ITEM (headline quantitative or qualitative results with exact numbers and their context),
-   "strengths": ITEM, "weaknesses": ITEM, "limitations": ITEM (constraints of THIS study that limit its conclusions), "future_work": ITEM (only what the authors propose), "reproducibility": ITEM,
+   "strengths": ITEM, "weaknesses": ITEM (shortcomings a reviewer would identify — distinct from limitations), "limitations": ITEM (constraints the authors declare or that are inherent to the study's scope), "future_work": ITEM (only what the authors propose), "reproducibility": ITEM,
    "relevance_to_user": ITEM (src "inferred"), "opportunities": ITEM (src "inferred")
  },
  "injection_warning": string
@@ -705,7 +709,7 @@ TEXT = per language rule. Model, dataset, feature and metric names stay in Engli
 Return:
 {
  "results": [{"model": string, "dataset": string, "setup": string (scenario/condition), "split": "train"|"validation"|"test"|"cross-dataset"|"other"|"", "metrics": {"<metric exactly as in the paper>": "<value as printed>"}, "stats": "", "pages": [int], "ref": "Table/Fig./section", "quote": "table-cell reference or verbatim text", "note": TEXT}],
- "features": [{"name": string, "group": string (e.g. spectral, prosodic, MFCC), "description": TEXT, "pages": [int], "ref": string}],
+ "features": [{"name": string, "group": string (e.g. spectral, prosodic, MFCC), "count": int (how many individual features this entry represents, e.g. 20 for "MFCC 1-20"; 1 otherwise), "description": TEXT, "pages": [int], "ref": string}],
  "architecture_layers": [{"order": int, "layer": string, "type": string, "units": string, "activation": string, "details": string, "pages": [int], "ref": "e.g. Fig. 1 / Table I"}],
  "scenarios": [{"id": string (as named in the paper), "description": TEXT, "train": TEXT, "test": TEXT, "languages_or_conditions": TEXT, "pages": [int], "ref": string}],
  "key_distinctions": [{"terms": "A vs. B", "explanation": TEXT (how the paper uses each and how they differ), "pages": [int]}],
@@ -891,7 +895,12 @@ async function analyzePaper(p) {
     const scope = deep ? 'full' : 'core';
     const draft = deep ? { fields: an.fields, results: an.results, features: an.features, architecture_layers: an.architecture_layers, scenarios: an.scenarios, critique: an.critique, results_critique: an.results_critique, gaps: an.gaps, scores: an.scores, glossary: an.glossary, relevance: an.relevance, relevance_rubric: an.relevance_rubric, supervisor_questions_count: (an.supervisor_questions || []).length }
       : { fields: an.fields, results: an.results, critique: an.critique, results_critique: an.results_critique, gaps: an.gaps, scores: an.scores, counts: { features: (an.features || []).length, architecture_layers: (an.architecture_layers || []).length, scenarios: (an.scenarios || []).length, supervisor_questions: (an.supervisor_questions || []).length } };
-    const C = await step('verify', [{ type:'text', text: profileBlock() }, ...(mode === 'pdf' ? [{ type:'text', text:'<paper> = the attached PDF document.' }] : []), paperBlock], 32000, [...imgBlocks(imgs), { type:'text', text:`<audit_scope>${scope}</audit_scope>\n<draft>\n${compactJSON(draft)}\n</draft>` }], { system: auditorSystem(lang), model: verifierModel() });
+    const vctx = [{ type:'text', text: profileBlock() }, ...(mode === 'pdf' ? [{ type:'text', text:'<paper> = the attached PDF document.' }] : []), paperBlock];
+    const vextra = [...imgBlocks(imgs), { type:'text', text:`<audit_scope>${scope}</audit_scope>\n<draft>\n${compactJSON(draft)}\n</draft>` }];
+    const vopts = { system: auditorSystem(lang), model: verifierModel() };
+    let C = await step('verify', vctx, 32000, vextra, vopts);
+    if (!(C.checks || []).length) { delete p.stages.verify; C = await step('verify', vctx, 32000, [...vextra, { type:'text', text:'IMPORTANT: "checks" must contain one entry for every audited item and must never be empty.' }], vopts); }
+    if (!(C.checks || []).length) an.verificationFailed = true;
     an = applyVerification(an, C);
     an.verifier = verifierModel();
   }
@@ -902,6 +911,7 @@ async function analyzePaper(p) {
   an.relevance.score = hasProfile() && pts.length ? Math.round(pts.reduce((s, x) => s + Math.max(0, Math.min(2, +x)), 0) / (2 * Math.max(5, pts.length)) * 100) : null;
   an.scores = Object.assign({}, an.scores, { relevance: { score: an.relevance.score == null ? null : Math.round(an.relevance.score / 10), criteria: 'rubric: topic, problem, methodology, data, domain (0-2 each)', rationale: rub.map(r => `${r.criterion}: ${r.points ?? '—'}/2 — ${LT(r.reason)}`).join('\n'), pages: [] } });
   crossCheckResults(an, p);
+  if (plan.includes('verify')) await autoCorrect(p, an, ctx2, lang, step);
   p.analysis = an; p.modeUsed = mode; p.truncated = truncated; p.model = modelId(); p.profileUsed = hasProfile(); p.depthUsed = level;
 }
 
@@ -1122,13 +1132,13 @@ function vUpload() {
   const st = getSettings();
   return banners() + `
   <div class="card mb">
-    <div class="grid g4 mb">
+    <div class="grid g4 mb upopts">
       <div><label class="f" for="upLang">${t('anaLang')}</label><select id="upLang" class="input">${['ar','en','both'].map(l => `<option value="${l}" ${st.lang === l ? 'selected' : ''}>${t('l_' + l)}</option>`).join('')}</select></div>
       <div><label class="f" for="upMode">${t('anaMode')}</label><select id="upMode" class="input">${['auto','text'].map(m => `<option value="${m}" ${st.mode === m ? 'selected' : ''}>${t('m_' + m)}</option>`).join('')}</select></div>
       <div><label class="f" for="upDepth">${t('anaDepth')}</label><select id="upDepth" class="input">${['quick','academic','deep'].map(d => `<option value="${d}" ${normLevel(st.depth) === d ? 'selected' : ''}>${t('lv_' + d)}</option>`).join('')}</select></div>
       <div><label class="f" for="upFolder">${t('folder')}</label><input id="upFolder" class="input" list="folderList" placeholder="${t('noFolder')}"><datalist id="folderList">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist></div>
     </div>
-    <div class="hint mb">${t('modeHint')}<br>${t('depthHint')}</div>${/haiku/.test(modelId()) ? `<div class="banner small">${t('haikuWarn')} <span class="spacer"></span><a class="btn sm" href="#/settings">${t('goSettings')}</a></div>` : ''}
+    <details class="hint" style="margin-bottom:4px"><summary style="cursor:pointer;color:var(--accent);font-weight:500">${S.lang === 'ar' ? 'ما الفرق بين الخيارات؟' : 'What do these options mean?'}</summary><p style="margin:6px 0 0"><b>${t('anaMode')}:</b> ${t('modeHint')}</p><p style="margin:6px 0 0"><b>${t('anaDepth')}:</b> ${t('depthHint')}</p></details>${/haiku/.test(modelId()) ? `<div class="banner small">${t('haikuWarn')} <span class="spacer"></span><a class="btn sm" href="#/settings">${t('goSettings')}</a></div>` : ''}
     <label class="drop" id="drop"><input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
       <div style="font-weight:600;font-size:16px;margin-top:8px">${t('dropT')}</div><div class="muted small">${t('dropD')}</div>
@@ -1206,6 +1216,7 @@ const lbl = row => S.lang === 'ar' ? row[2] : row[1];
 const chkBadge = c => c ? `<span class="chk ${c}" title="${esc(t('chk_' + c))}">${{ verified:'✓', corrected:'✎', unsupported:'!', unclear:'?' }[c] || ''} ${t('chk_' + c)}</span>` : '';
 function quoteHTML(it) {
   if (!it.quote) return '';
+  if (REF_RE.test(it.quote)) return `<div class="gx">↳ <bdi dir="ltr">${esc(it.quote)}</bdi></div>`;
   const tr = it.quote_ar && S.lang === 'ar' ? `<div class="qtr" dir="rtl">${bidiHTML(it.quote_ar)}</div>` : '';
   return `<details class="quote"><summary>${t('evidence')}${it.ref ? ` · <bdi>${esc(it.ref)}</bdi>` : ''}</summary><blockquote dir="auto">“${esc(it.quote)}”</blockquote>${tr}</details>`;
 }
@@ -1231,7 +1242,7 @@ function metricCols(rows) { const order = ['Accuracy','Precision','Recall','F1',
 function resultsTableHTML(rows, withPages = true) {
   if (!rows?.length) return `<div class="muted small">${t('noResults')}</div>`;
   const cols = metricCols(rows);
-  return `<div class="tw"><table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_setup')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th dir="ltr">${esc(c)}</th>`).join('')}<th>${t('rc_stats')}</th>${withPages ? `<th>${t('rc_src')}</th>` : ''}</tr></thead><tbody>${rows.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td dir="auto">${L(r.setup || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td dir="ltr" class="num">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td dir="auto">${L(r.stats || '') || '—'}</td>${withPages ? `<td>${pagesHTML(r.pages, r.quote)} ${r.ref ? `<span class="chip">${esc(r.ref)}</span>` : ''} ${chkBadge(r.check)} ${xcBadge(r.xcheck)}${r.note || r.checkNote ? `<div class="fnote">${L(r.note || '')} ${L(r.checkNote || '')}</div>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_setup')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th dir="ltr">${esc(c)}${mixedFormatCols(rows).has(c) ? ' ⚠' : ''}</th>`).join('')}<th>${t('rc_stats')}</th>${withPages ? `<th>${t('rc_src')}</th>` : ''}</tr></thead><tbody>${rows.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td dir="auto">${L(r.setup || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td dir="ltr" class="num">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td dir="auto">${L(r.stats || '') || '—'}</td>${withPages ? `<td>${pagesHTML(r.pages, r.quote)} ${r.ref ? `<span class="chip">${esc(r.ref)}</span>` : ''} ${chkBadge(r.check)} ${xcBadge(r.xcheck)}${r.note || r.checkNote ? `<div class="fnote">${L(r.note || '')} ${L(r.checkNote || '')}</div>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 function resultsChartHTML(rows) {
   const cols = metricCols(rows || []); if (!cols.length) return '';
@@ -1295,7 +1306,7 @@ function tabGlossary(a) {
   return `<div class="tw"><table class="dt"><thead><tr><th>${t('gl_term')}</th><th>${t('gl_ar')}</th><th>${t('gl_def')}</th><th>${t('gl_role')}</th></tr></thead><tbody>${G.map(g => `<tr><td dir="ltr"><b>${esc(g.term)}</b></td><td dir="rtl">${esc(g.ar || '')}</td><td dir="auto">${L(g.definition)}</td><td dir="auto">${L(g.role)} ${pagesHTML(g.pages)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function metricTile(label, val, sub) { return `<div class="card stat" style="padding:14px 16px"><div class="n" style="font-size:24px">${val == null ? '—' : val}</div><div class="l">${label}</div>${sub ? `<div class="hint">${sub}</div>` : ''}</div>`; }
-function tabQ(a) { const Q = a.supervisor_questions || []; return `<p class="muted small" style="margin-top:0">${t('qNote')}</p>` + Q.map((q, i) => `<details class="qa" ${i === 0 ? 'open' : ''}><summary><span class="n">${i + 1}</span><span dir="auto" style="flex:1">${L(q.q)}</span></summary><div class="a"><div dir="auto">${L(q.a)}</div><div class="row mt" style="gap:4px">${pagesHTML(q.pages)}</div></div></details>`).join(''); }
+function tabQ(a) { const Q = a.supervisor_questions || []; return `<p class="muted small" style="margin-top:0">${t('qNote').replace('{n}', Q.length)}</p>` + Q.map((q, i) => `<details class="qa" ${i === 0 ? 'open' : ''}><summary><span class="n">${i + 1}</span><span dir="auto" style="flex:1">${L(q.q)}</span></summary><div class="a"><div dir="auto">${L(q.a)}</div><div class="row mt" style="gap:4px">${pagesHTML(q.pages)}</div></div></details>`).join(''); }
 function tabNotes(p) { return `<textarea class="input" id="notesTa" data-in="notes" data-id="${p.id}" style="min-height:320px" placeholder="${t('notesPh')}" dir="auto">${esc(p.notes || '')}</textarea><div class="hint" id="notesSaved"></div>`; }
 const TABS = [['extract','t_extract'],['results','t_results'],['design','t_design'],['visual','t_visual'],['critique','t_critique'],['gaps','t_gaps'],['scores','t_scores'],['rel','t_rel'],['related','t_related'],['repro','t_repro'],['glossary','t_glossary'],['verify','t_verify'],['q','t_q'],['notes','t_notes']];
 function tabContent(p, tab) {
@@ -1321,7 +1332,6 @@ function vPaper(id) {
     </div>
     <div class="row mt" style="gap:6px">
       ${a ? `<button class="btn sm" data-act="expPdf" data-id="${p.id}">${icon('dl')} ${t('exportPdf')}</button><button class="btn sm" data-act="expWord" data-id="${p.id}">${icon('dl')} ${t('exportWord')}</button><button class="btn sm" data-act="expXlsx" data-id="${p.id}">${icon('dl')} Excel</button><button class="btn sm" data-act="expCsv" data-id="${p.id}">${icon('dl')} CSV</button><button class="btn sm" data-act="cite" data-id="${p.id}">❝ ${t('cite')}</button><button class="btn sm" data-act="chatOne" data-id="${p.id}">${icon('chat')} ${t('chatPaper')}</button>` : ''}
-      <button class="btn sm vopen-btn" data-act="openViewer">${icon('doc')} ${t('viewer')}</button>
       ${p.status === 'duplicate' ? `<button class="btn sm" data-act="forceAnalyze" data-id="${p.id}">↻ ${t('analyzeAnyway')}</button>` : p.status === 'error' || p.status === 'needkey' ? `<button class="btn sm" data-act="retry" data-id="${p.id}">↻ ${t('retry')}</button>` : ''}
       ${p.status === 'done' ? `<button class="btn sm" data-act="reanalyze" data-id="${p.id}">↻ ${t('reanalyze')}</button>` : ''}
       <span class="spacer"></span><button class="btn sm danger" data-act="delPaper" data-id="${p.id}">${icon('trash')} ${t('del')}</button>
@@ -1336,15 +1346,13 @@ function vPaper(id) {
       <div class="tabs">${TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${t(l)}</button>`).join('')}</div><div id="tabBody">${tabContent(p, tab)}</div>`;
   }
   return `${head}<div class="paper-grid"><div style="min-width:0">${body}</div>
-    <div class="card viewer" id="viewer"><div class="vbar"><button class="btn sm vclose" data-act="closeViewer">✕</button><b class="small">${t('viewer')}</b><span class="spacer"></span>
-      <button class="btn sm ghost" data-act="vPrev" aria-label="prev">${S.lang === 'ar' ? '›' : '‹'}</button><input class="input" id="vPage" value="1" inputmode="numeric" data-ch="vPage"><span class="small muted" id="vTotal">/ —</span><button class="btn sm ghost" data-act="vNext" aria-label="next">${S.lang === 'ar' ? '‹' : '›'}</button>
-      <button class="btn sm ghost" data-act="vZoom" data-v="-1">−</button><button class="btn sm ghost" data-act="vZoom" data-v="1">+</button></div>
-      <div class="vcanvas" id="vCanvas"><div class="muted small" style="padding:30px">${t('loading')}</div></div></div></div>`;
+  </div>`;
 }
 
 /* PDF viewer with evidence highlighting */
 const V = { pdf:null, id:null, page:1, zoom:1, task:null, gen:0, hl:'' };
 async function afterPaper(r) {
+  return; // PDF viewer removed
   const p = getP(r.id); if (!p) return;
   const page = +r.q.get('page') || 0;
   if (V.id !== p.id || !V.pdf) {
@@ -1482,7 +1490,7 @@ function rubricHTML(a) {
 /* ---------- v4: levels, provenance, study-aware scores, gap taxonomy, transparent verification ---------- */
 Object.assign(T, {
   leg_not_used:['ثبت عدم استخدامه','Explicitly not used'],
-  lv_quick:['قراءة سريعة (Quick Reading) — مرحلتان، الأقل تكلفة','Quick Reading — 2 stages, cheapest'], lv_academic:['قراءة أكاديمية (Academic Reading) — قراءة بصرية + 4 مراحل','Academic Reading — visual reading + 4 stages'], lv_deep:['بحث معمّق (Deep Research) — كل ما سبق + تدقيق مستقل + تحقق خارجي (موصى به)','Deep Research — all of the above + independent audit + external checks (recommended)'],
+  lv_quick:['قراءة سريعة (Quick Reading)','Quick Reading'], lv_academic:['قراءة أكاديمية (Academic Reading)','Academic Reading'], lv_deep:['بحث معمّق (Deep Research) — موصى به','Deep Research — recommended'],
   lv_quick_s:['قراءة سريعة','Quick Reading'], lv_academic_s:['قراءة أكاديمية','Academic Reading'], lv_deep_s:['بحث معمّق','Deep Research'],
   depthHint:['السريعة: استخراج العناصر مع صور الصفحات المهمة ثم التحليل النقدي — مناسبة للفرز الأولي. الأكاديمية: قراءة بصرية كاملة لكل جدول وشكل ومعادلة، ثم استخراج العناصر، ثم كل النتائج والتصميم التجريبي والدراسات السابقة، ثم النقد والتقييم. المعمّق: كل ما سبق مع تدقيق مستقل لكل رقم ومعلومة وسياقها، والتحقق من مراجع الدراسات السابقة عبر Crossref.','Quick: extraction with key page images, then critique — for screening. Academic: full visual reading of every table, figure and equation, extraction, all results, design and related work, then critique and scoring. Deep: all of the above plus an independent audit of every number and its context, and Crossref checks of related-work references.'],
   grp_lim:['القيود المنهجية وقصور الدراسة','Methodological limitations & shortcomings'], grp_gap:['الفجوات البحثية','Research gaps'], grp_fut:['العمل المستقبلي وفرص التطوير','Future work & opportunities'],
@@ -1547,7 +1555,7 @@ function calcBlockHTML(p, forDoc) {
     ...au.corrList.map(c => [c.path, `${t('calc_corr')}: ${LT(c.issue) || ''}`]),
     ...au.failList.map(c => [c.path, `${t('chk_' + (c.status === 'verified' ? 'unclear' : c.status))}${c.context_ok === false ? ' · ' + t('au_ctxbad') : ''}: ${LT(c.issue) || LT(c.context) || ''}`]),
   ];
-  const tbl = `<table class="dt"><thead><tr><th>${t('calc_m')}</th><th>${t('calc_pass')}</th><th>${t('calc_fail')}</th><th>${t('calc_tot')}</th><th>%</th><th>${t('calc_how')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${pc(r[1], r[3])}</td><td style="font-size:${forDoc ? '7.8pt' : '12px'}">${r[4]}</td></tr>`).join('')}</tbody></table>`;
+  const tbl = `<table class="dt"><thead><tr><th>${t('calc_m')}</th><th style="white-space:nowrap">${t('calc_pass')}</th><th style="white-space:nowrap">${t('calc_fail')}</th><th style="white-space:nowrap">${t('calc_tot')}</th><th>%</th><th>${t('calc_how')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${pc(r[1], r[3])}</td><td style="font-size:${forDoc ? '7.8pt' : '12px'}">${r[4]}</td></tr>`).join('')}</tbody></table>`;
   const fl = fails.length ? `<${forDoc ? 'div class="sub"' : 'h3 class="mt"'}>${t('calc_fails')} (${fails.length})</${forDoc ? 'div' : 'h3'}><table class="dt"${forDoc ? ' style="font-size:7.8pt"' : ''}><thead><tr><th style="width:28%">${t('ver_path')}</th><th>${t('ver_issue')}</th></tr></thead><tbody>${fails.map(f => `<tr><td dir="ltr">${esc(f[0])}</td><td dir="auto">${bidiHTML(f[1])}</td></tr>`).join('')}</tbody></table>` : '';
   return (forDoc ? `<div class="sub">${t('calc_t')}</div>` : `<h3 class="mt">${t('calc_t')}</h3>`) + (forDoc ? tbl : `<div class="tw">${tbl}</div>`) + (forDoc ? fl : fl.replace('<table class="dt">', '<div class="tw"><table class="dt">').replace(/<\/table>$/, '</table></div>'));
 }
@@ -1557,6 +1565,7 @@ function methodologyText(p) {
   s += ' ' + (p.biblio?.matched ? `${t('methodBib')} ${p.biblio.source} (${p.biblio.via === 'doi' ? 'DOI' : t('bibByTitle')}).` : t('methodBibNo'));
   const rw = (p.analysis?.related_work || []).filter(r => r.verified); if (rw.length) s += ` ${t('methodRefs')} ${rw.filter(r => r.verified.source).length}/${rw.length}.`;
   const g = grounding(p), au = auditStats(p.analysis);
+  const af = p.analysis?.autofix; if (af && af.before) s += ' ' + (S.lang === 'ar' ? `ثم أُجريت مرحلة تصحيح تلقائي وإعادة تحقق: ${af.before} مشكلة قبل التصحيح و${af.after ?? '—'} بعده، مع إبقاء التعارضات الموجودة في الورقة الأصلية كما هي وإبرازها.` : `An auto-correction & re-validation stage followed: ${af.before} issues before, ${af.after ?? '—'} after; contradictions in the original paper were highlighted, not changed.`);
   if (g || au.total) s += ' ' + (S.lang === 'ar' ? 'مؤشرات الجودة: ' : 'Quality indicators: ') + [g?.quotes.total ? `${t('calc_q')} ${g.quotes.found}/${g.quotes.total}` : '', g?.numbers.total ? `${t('calc_n')} ${g.numbers.found}/${g.numbers.total}` : '', au.total ? `${t('calc_a')} ${au.passed}/${au.total}` : ''].filter(Boolean).join('، ') + '.';
   return s + ' ' + (S.lang === 'ar' ? 'كل عنصر موسوم بمصدره، و«استنتاج الذكاء الاصطناعي» يحتاج إلى تحقق الباحث ومشرفه قبل الاعتماد عليه. الفجوات محدودة بنطاق هذه الورقة.' : 'Every element is tagged by provenance; “AI inference” must be verified by the researcher and supervisor. Gaps are limited to this paper’s scope.');
 }
@@ -1651,6 +1660,7 @@ function enforceProvenance(an, p) {
     if (ts.length >= 8 && !prof.includes(ts.slice(0, 24)) && !(typeof r.thesis_side === 'object' && [r.thesis_side.en, r.thesis_side.ar].some(x => x && prof.includes(normQ(x).slice(0, 24))))) r.thesis_flag = true;
   });
   if (Array.isArray(an.supervisor_questions) && an.supervisor_questions.length > 10) an.supervisor_questions = an.supervisor_questions.slice(0, 10);
+  dedupeGaps(an);
 }
 function grounding(p) {
   const a = p.analysis; if (!a) return null;
@@ -1707,7 +1717,7 @@ function calcBlockHTML(p, forDoc) {
   const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '—';
   const W = (h) => forDoc ? h : `<div class="tw">${h}</div>`;
   const H = (txt) => forDoc ? `<div class="sub">${txt}</div>` : `<h3 class="mt">${txt}</h3>`;
-  const tbl = `<table class="dt"><thead><tr><th>${t('ev_type')}</th><th>${t('calc_pass')}</th><th>${t('calc_fail')}</th><th>${t('calc_tot')}</th><th>%</th><th>${t('calc_how')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${pc(r[1], r[3])}</td><td style="font-size:${forDoc ? '7.8pt' : '12px'}">${r[4]}</td></tr>`).join('')}</tbody></table>`;
+  const tbl = `<table class="dt"><thead><tr><th>${t('ev_type')}</th><th style="white-space:nowrap">${t('calc_pass')}</th><th style="white-space:nowrap">${t('calc_fail')}</th><th style="white-space:nowrap">${t('calc_tot')}</th><th>%</th><th>${t('calc_how')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${pc(r[1], r[3])}</td><td style="font-size:${forDoc ? '7.8pt' : '12px'}">${r[4]}</td></tr>`).join('')}</tbody></table>`;
   const qf = g.quoteFails.length ? H(`${t('qf_t')} (${g.quoteFails.length})`) + W(`<table class="dt"><thead><tr><th style="width:20%">${t('qf_where')}</th><th>${t('qf_quote')}</th><th style="width:30%">${t('qf_reason')}</th></tr></thead><tbody>${g.quoteFails.map(f => `<tr><td dir="auto">${esc(f.where)}</td><td dir="auto" style="font-style:italic">“${esc(f.quote)}”</td><td>${t('qr_' + f.reason)}</td></tr>`).join('')}</tbody></table>`) : '';
   const other = [
     ...Object.entries(g.missingNums.reduce((m, x) => { const i = x.lastIndexOf(': '); const k = x.slice(0, i), v = x.slice(i + 2); (m[k] = m[k] || []).push(v); return m; }, {})).map(([k, vs]) => [k, `${t('calc_nmiss')}: ${vs.join('، ')}`]),
@@ -1736,7 +1746,7 @@ function resultsTableHTML(rows, withPages = true) {
   if (!rows?.length) return `<div class="muted small">${t('noResults')}</div>`;
   const cols = metricCols(rows); const G = groupByScenario(rows); const ncol = 3 + cols.length + 1 + (withPages ? 1 : 0);
   const models = [...new Set(rows.map(r => String(r.model || '').trim()).filter(Boolean))];
-  return `<div class="hint" style="margin-bottom:6px">${t('modelsN')}: <b>${models.length}</b> — <span dir="ltr">${esc(models.join(' · '))}</span></div><div class="tw"><table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th dir="ltr">${esc(c)}</th>`).join('')}<th>${t('rc_stats')}</th>${withPages ? `<th>${t('rc_src')}</th>` : ''}</tr></thead><tbody>${G.map(([sc, rs]) => `<tr class="grow"><td colspan="${ncol}">${t('scen')}: <b dir="auto">${esc(sc)}</b> <span class="muted">(${rs.length})</span></td></tr>` + rs.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td dir="ltr" class="num">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td dir="auto">${L(r.stats || '') || '—'}</td>${withPages ? `<td>${pagesHTML(r.pages, r.quote)} ${r.ref ? `<span class="chip">${esc(r.ref)}</span>` : ''} ${chkBadge(r.check)} ${xcBadge(r.xcheck)}${r.note || r.checkNote ? `<div class="fnote">${L(r.note || '')} ${L(r.checkNote || '')}</div>` : ''}</td>` : ''}</tr>`).join('')).join('')}</tbody></table></div>`;
+  return `<div class="hint" style="margin-bottom:6px">${t('modelsN')}: <b>${models.length}</b> — <span dir="ltr">${esc(models.join(' · '))}</span></div><div class="tw"><table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th dir="ltr">${esc(c)}</th>`).join('')}<th>${t('rc_stats')}</th>${withPages ? `<th>${t('rc_src')}</th>` : ''}</tr></thead><tbody>${G.map(([sc, rs]) => `<tr class="grow"><td colspan="${ncol}">${t('scen')}: <b dir="auto">${esc(sc)}</b> <span class="muted">(${rs.length})</span></td></tr>` + rs.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td dir="ltr" class="num">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td dir="auto">${L(r.stats || '') || '—'}</td>${withPages ? `<td>${pagesHTML(r.pages, r.quote)} ${r.ref ? `<span class="chip">${esc(r.ref)}</span>` : ''} ${chkBadge(r.check)} ${xcBadge(r.xcheck)}${r.note || r.checkNote ? `<div class="fnote">${L(r.note || '')} ${L(r.checkNote || '')}</div>` : ''}</td>` : ''}</tr>`).join('')).join('')}</tbody></table></div>${mixedFormatCols(rows).size ? `<div class="hint">${t('mixedFmt')}</div>` : ''}`;
 }
 function chartMetrics(rows) { const cols = metricCols(rows || []); return cols.filter(c => rows.filter(r => !isNaN(parseFloat(r.metrics?.[c]))).length >= 2).slice(0, 2); }
 function resultsChartHTML(rows) {
@@ -1746,7 +1756,7 @@ function resultsChartHTML(rows) {
 }
 function docResultsTable(rows) {
   const cols = metricCols(rows); const ncol = 3 + cols.length + 1;
-  return `<table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th><bdi dir="ltr">${esc(c)}</bdi></th>`).join('')}<th>${t('rc_src')}</th></tr></thead><tbody>${groupByScenario(rows).map(([sc, rs]) => `<tr class="grow"><td colspan="${ncol}">${t('scen')}: <b dir="auto">${esc(sc)}</b></td></tr>` + rs.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td class="num" dir="ltr">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td>${esc(pgTxt(r.pages))}${r.ref ? '<br><bdi dir="ltr">' + esc(r.ref) + '</bdi>' : ''}${vchk(r.check === 'added' ? 'corrected' : r.check)}${r.xcheck === 'none' ? '<br><span class="vchk unsupported">⚠ ' + t('xc_none') + '</span>' : ''}</td></tr>`).join('')).join('')}</tbody></table>`;
+  return `<table class="dt"><thead><tr><th>${t('rc_model')}</th><th>${t('rc_data')}</th><th>${t('rc_split')}</th>${cols.map(c => `<th><bdi dir="ltr">${esc(c)}</bdi>${mixedFormatCols(rows).has(c) ? ' ⚠' : ''}</th>`).join('')}<th>${t('rc_src')}</th></tr></thead><tbody>${groupByScenario(rows).map(([sc, rs]) => `<tr class="grow"><td colspan="${ncol}">${t('scen')}: <b dir="auto">${esc(sc)}</b></td></tr>` + rs.map(r => `<tr class="${r.check && r.check !== 'verified' ? 'flag' : ''}"><td dir="ltr"><b>${esc(r.model || '')}</b></td><td dir="auto">${esc(r.dataset || '')}</td><td>${esc(r.split || '')}</td>${cols.map(c => `<td class="num" dir="ltr">${esc(r.metrics?.[c] ?? '—')}</td>`).join('')}<td>${esc(pgTxt(r.pages))}${r.ref ? '<br><bdi dir="ltr">' + esc(r.ref) + '</bdi>' : ''}${vchk(r.check === 'added' ? 'corrected' : r.check)}${r.xcheck === 'none' ? '<br><span class="vchk unsupported">⚠ ' + t('xc_none') + '</span>' : ''}</td></tr>`).join('')).join('')}</tbody></table>${mixedFormatCols(rows).size ? `<div class="ev">${t('mixedFmt')}</div>` : ''}`;
 }
 function docChart(rows) {
   const ms = chartMetrics(rows); if (!ms.length) return '';
@@ -1769,6 +1779,207 @@ function reportLevelModal(id) {
   const p = getP(id); const def = normLevel(p.depthUsed || 'deep');
   modal(`<div class="row"><h2 style="margin:0">${t('rl_t')}</h2><span class="spacer"></span><button class="btn sm ghost" data-act="closeModal">✕</button></div>
     <div class="mt">${['quick','academic','deep'].map(l => `<label class="row" style="padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start"><input type="radio" name="rl" value="${l}" ${l === def ? 'checked' : ''} style="margin-top:4px"><span>${t('rl_' + l)}</span></label>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="doPdf" data-id="${id}">${t('rl_go')}</button></div>`);
+}
+
+/* ---------- v6: typed evidence, composite counts, auto-correction & re-validation ---------- */
+Object.assign(T, {
+  evt_text:['دليل نصي (Text Evidence)','Text Evidence'], evt_table:['دليل جدولي (Table Evidence)','Table Evidence'], evt_figure:['دليل من الأشكال (Figure Evidence)','Figure Evidence'], evt_calc:['دليل محسوب (Calculated Evidence)','Calculated Evidence'], evt_ext:['دليل خارجي (External Evidence)','External Evidence'],
+  evt_text_h:['اقتباسات وأرقام وُجدت حرفيًا في نص الورقة','Quotes and numbers found verbatim in the paper text'],
+  evt_table_h:['مراجع خلايا وأرقام وُجدت في الجداول المنسوخة بصريًا — تُطابق بنيويًا (الجدول + الصف) لا حرفيًا','Cell references and numbers found in the visually transcribed tables — matched structurally (table + row), not verbatim'],
+  evt_figure_h:['مراجع وقيم وُجدت في الأشكال والرسوم المنسوخة بصريًا','References and values found in the transcribed figures and charts'],
+  evt_calc_h:['قيم ومجاميع مشتقة من أرقام المصدر يُعاد حسابها آليًا، مثل 6 + 20 = 26 (هامش 1%)','Values and totals derived from source numbers, recomputed automatically, e.g. 6 + 20 = 26 (1% tolerance)'],
+  evt_ext_h:['بيانات النشر والمراجع مقارنة بـ Crossref/OpenAlex','Publication data and references compared with Crossref/OpenAlex'],
+  calc_sum:['مجموع مركّب يطابق العدد الكلي','Composite total matches'], calc_partial:['عدد جزئي (مجموعة فرعية) — ليس خطأ','Partial (sub-group) count — not an error'],
+  af_t:['التصحيح التلقائي وإعادة التحقق','Auto-correction & re-validation'], af_before:['مشكلات قبل التصحيح','Issues before correction'], af_after:['بعد التصحيح وإعادة التحقق','After correction & re-validation'],
+  af_fix:['صُحّح','Corrected'], af_keep:['أُثبت بدليل إضافي','Confirmed with extra evidence'], af_source:['تعارض في الورقة الأصلية (لم يُغيَّر)','Contradiction in the original paper (left unchanged)'], af_unres:['تعذر التصحيح — يحتاج مراجعتك','Unresolvable — needs your review'],
+  af_old:['القيمة السابقة','Previous'], af_new:['القيمة بعد التصحيح','After'], af_ev:['الدليل','Evidence'], stg_fix:['التصحيح التلقائي وإعادة التحقق','Auto-correction & re-validation'],
+  au_none_quick:['قراءة سريعة: لا تتضمن تدقيقًا مستقلًا.','Quick Reading: no independent audit.'], au_none_fail:['تعذر إكمال التدقيق المستقل في هذا التحليل؛ أعد التحليل.','The independent audit could not be completed; please re-analyse.'], au_none_legacy:['لم يُجرَ تدقيق مستقل لهذا التحليل.','No independent audit was run for this analysis.'],
+  mixedFmt:['⚠ صيغ متباينة في المصدر لهذا المقياس (نسبة مئوية وكسر عشري) — نُقلت كما وردت دون تحويل','⚠ Mixed formats in the source for this metric (percent and fraction) — copied as printed, not converted'],
+  qNote:['أسئلة أكاديمية ونقدية ({n}) قد يطرحها المشرف، مع إجابات مستندة إلى محتوى الورقة.','Academic and critical supervisor questions ({n}), with answers grounded in the paper.'],
+  au_grp_fields:['العناصر الأكاديمية','Academic elements'], cvMode:['مستوى التحليل','Analysis level'],
+});
+const LEVEL_ORDER = ['quick','academic','deep'];
+const levelName = p => t('lv_' + normLevel(p.depthUsed || 'deep') + '_s');
+const REF_RE = /^\s*(table|tab\.|fig(?:ure)?\.?|eq(?:uation)?\.?|algorithm|جدول|الجدول|شكل|الشكل)\s*[0-9IVXLivxl]+/i;
+const declaredType = ref => /^(table|tab\.|جدول|الجدول)/i.test(String(ref || '').trim()) ? 'table' : /^(fig|شكل|الشكل)/i.test(String(ref || '').trim()) ? 'figure' : 'text';
+function visualIndex(a) {
+  const V = a?.visual || {}; const tb = { parts: [], nums: new Set(), rows: {}, refs: [] }, fg = { parts: [], nums: new Set(), refs: [] };
+  (V.tables || []).forEach(x => { const r = normQ(x.ref); tb.refs.push(r); tb.parts.push(x.ref || '', x.caption || '', ...(x.columns || [])); tb.rows[r] = (x.rows || []).map(row => normQ((row || [])[0])); (x.rows || []).forEach(row => (row || []).forEach(c => { tb.parts.push(String(c)); numsOf(c).forEach(n => tb.nums.add(n)); })); });
+  (V.figures || []).forEach(x => { fg.refs.push(normQ(x.ref)); fg.parts.push(x.ref || '', x.caption || ''); (x.elements || []).forEach(e => { fg.parts.push(e); numsOf(e).forEach(n => fg.nums.add(n)); }); (x.values || []).forEach(v => { fg.parts.push(`${v.series} ${v.category} ${v.value}`); numsOf(v.value).forEach(n => fg.nums.add(n)); }); });
+  (V.equations || []).forEach(e => fg.parts.push(e.ref || '', e.latex || ''));
+  const T2 = normQ(tb.parts.join(' ')), F2 = normQ(fg.parts.join(' '));
+  return { table: { text: T2, nums: tb.nums, rows: tb.rows, refs: tb.refs }, figure: { text: F2, nums: fg.nums, refs: fg.refs }, text: T2 + F2, nums: new Set([...tb.nums, ...fg.nums]), rowLabels: tb.rows };
+}
+/** effective number of individual features: groups such as "20 MFCC coefficients" count as 20 */
+function featureCount(a) {
+  return (a.features || []).reduce((s, f) => { if (Number.isFinite(+f.count) && +f.count > 0) return s + +f.count;
+    const txt = `${f.name || ''} ${LT(f.description, 'en')} ${LT(f.description, 'ar')}`; const rg = /(\d+)\s*[-–]\s*(\d+)/.exec(f.name || ''); if (rg && +rg[2] > +rg[1]) return s + (+rg[2] - +rg[1] + 1);
+    const m = /(\d+)\s*(?:mfccs?|coefficients?|معاملات?|معامل|bands?|filters?)/i.exec(txt); return s + (m && +m[1] > 1 ? +m[1] : 1); }, 0);
+}
+function subsetSum(nums, target) { const n = nums.slice(0, 8); for (let mask = 1; mask < (1 << n.length); mask++) { let s = 0; const pick = []; for (let i = 0; i < n.length; i++) if (mask & (1 << i)) { s += n[i]; pick.push(n[i]); } if (pick.length >= 2 && s === target) return pick; } return null; }
+function consistencyChecks(a) {
+  const out = []; const models = [...new Set((a.results || []).map(r => String(r.model || '').trim()).filter(Boolean))];
+  const targets = [
+    { label: t('modelsN'), re: /(\d+)\s*(?:different\s+|ML\s+|machine[- ]learning\s+|base\s+)?(?:models?|classifiers?|نماذج|نموذجًا|مصنفات)/gi, ns: [models.length] },
+    { label: t('ds_features'), re: /(\d+)\s*(?:[\p{L}-]+\s+){0,2}?(?:features?|coefficients?|mfccs?|خصائص|خاصية|ميزات|ميزة|معاملات?|معامل)/giu, ns: [featureCount(a), (a.features || []).length] },
+  ];
+  ['model','baselines','results','summary','contributions','methodology','setup','architecture','dataset'].forEach(k => {
+    const it = a.fields?.[k]; if (!it || it.src === 'absent') return; const txt = LT(it.v, 'en') + ' \n ' + LT(it.v, 'ar');
+    targets.forEach(tg => { const ns = tg.ns.filter(x => x > 0); if (!ns.length) return; const claims = [...txt.matchAll(tg.re)].map(m => +m[1]).filter(c => c > 1);
+      if (!claims.length) return; const uniq = [...new Set(claims)];
+      const totalPick = subsetSum(uniq.filter(x => !ns.includes(x)), ns[0]);
+      uniq.forEach(c => {
+        if (totalPick && totalPick.includes(c)) { out.push({ where: 'fields.' + k, claim: String(c), found: ns[0], label: tg.label, status: 'sum', expr: totalPick.join(' + ') + ' = ' + ns[0] }); return; }
+        if (ns.includes(c)) { out.push({ where: 'fields.' + k, claim: String(c), found: ns[0], label: tg.label, status: 'ok' }); return; }
+        const pick = subsetSum(uniq, c) || subsetSum(uniq.filter(x => x !== c), ns[0]);
+        if (pick && (pick.reduce((s, x) => s + x, 0) === c || ns.includes(pick.reduce((s, x) => s + x, 0)))) { out.push({ where: 'fields.' + k, claim: String(c), found: ns[0], label: tg.label, status: 'sum', expr: pick.join(' + ') + ' = ' + pick.reduce((s, x) => s + x, 0) }); return; }
+        out.push({ where: 'fields.' + k, claim: String(c), found: ns[0], label: tg.label, status: c < ns[0] ? 'partial' : 'mismatch' });
+      }); });
+  });
+  const seen = new Set(); return out.filter(i => { const k = i.where + i.claim + i.label; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function grounding(p) {
+  const a = p.analysis; if (!a) return null;
+  const key = p.id + ':' + (p.analyzedAt || 0) + ':' + (p.biblio?.checkedAt || 0) + ':v6';
+  const rv = Object.values(p.review || {}); const review = { ok: rv.filter(x => x === 'ok').length, bad: rv.filter(x => x === 'bad').length };
+  if (GCACHE[key]) { GCACHE[key].review = review; return GCACHE[key]; }
+  const hasText = !!(p.pages && !p.scanned); const full = hasText ? normQ(p.pages.join(' ')) : '';
+  const digits = hasText ? ' ' + p.pages.join(' ').replace(/[‎‏]/g, '').replace(/(\d),(\d{3})/g, '$1$2') + ' ' : '';
+  const vi = visualIndex(a);
+  const numInText = n => hasText && new RegExp('(^|[^0-9.])' + n.replace('.', '\\.') + '([^0-9]|\\.(?!\\d)|$)').test(digits);
+  const ev = { text: { pass: 0, fail: 0 }, table: { pass: 0, fail: 0 }, figure: { pass: 0, fail: 0 }, calc: { pass: 0, fail: 0 }, ext: { pass: 0, fail: 0 } };
+  const out = { hasText, ev, quotes: { found: 0, total: 0, byText: 0, byVisual: 0 }, numbers: { found: 0, total: 0 }, computed: { ok: 0, total: 0, fails: [] }, per: {}, quoteFails: [], quoteMiss: [], missingNums: [], issues: [], review };
+  const pass = (cat) => { ev[cat].pass++; }; const fail = (cat, rec) => { ev[cat].fail++; out.issues.push({ cat, ...rec }); };
+  const checkQuote = (q, where, path, declared, k) => {
+    const s0 = String(q || '').trim(); const n = normQ(s0); if (n.length < 8) return null;
+    if (REF_RE.test(s0) || /(row|column|cell|صف|عمود|خلية)/i.test(s0) && /(table|جدول)/i.test(s0)) {
+      const cat = declaredType(s0) === 'figure' ? 'figure' : 'table';
+      const idx = cat === 'table' ? vi.table : vi.figure; const ref = idx.refs.find(r => r && n.includes(r));
+      if (ref) { const rowOk = cat !== 'table' || !/(row|صف)/i.test(s0) || (vi.table.rows[ref] || []).some(l => l && l.length > 1 && n.includes(l));
+        if (rowOk) { pass(cat); out.quotes.total++; out.quotes.found++; out.quotes.byVisual++; return true; } }
+      if (!idx.refs.length) { return null; }
+      fail(cat, { path, where, item: s0, reason: 'tableref' }); out.quoteFails.push({ where, quote: s0, reason: 'tableref', path }); return false;
+    }
+    if (n.length < 12) return null;
+    out.quotes.total++;
+    if (hasText && full.includes(n)) { pass('text'); out.quotes.found++; out.quotes.byText++; return true; }
+    for (const cat of ['table','figure']) { const tx = vi[cat].text; if (tx && (tx.includes(n) || (n.length > 40 && tx.includes(n.slice(0, 40))))) { pass(cat); out.quotes.found++; out.quotes.byVisual++; return true; } }
+    if (!hasText && !vi.text) { out.quotes.total--; return null; }
+    const partial = hasText && (full.includes(n.slice(0, 40)) || full.includes(n.slice(-40)));
+    const reason = partial ? 'partial' : 'notfound'; fail(declared, { path, where, item: s0, reason }); out.quoteFails.push({ where, quote: s0, reason, path }); if (k) out.quoteMiss.push(k); return false;
+  };
+  const checkNum = (nv, where, path, declared) => { out.numbers.total++;
+    const order = declared === 'table' ? ['table','text','figure'] : declared === 'figure' ? ['figure','text','table'] : ['text','table','figure'];
+    for (const cat of order) { const ok = cat === 'text' ? numInText(nv) : vi[cat].nums.has(nv); if (ok) { pass(cat); out.numbers.found++; return true; } }
+    fail(declared, { path, where, item: nv, reason: 'num' }); out.missingNums.push(where + ': ' + nv); return false; };
+  const checkCalc = (c, where, path) => { if (!c || !c.expr) return; out.computed.total++; const v = safeEval(c.expr); const want = parseFloat(numsOf(c.result)[0]);
+    if (v != null && Number.isFinite(want) && Math.abs(v - want) <= Math.max(0.011, Math.abs(want) * 0.01)) { out.computed.ok++; pass('calc'); }
+    else { const rec = { where, expr: c.expr, result: c.result, got: v == null ? '—' : +v.toFixed(4) }; out.computed.fails.push(rec); fail('calc', { path, where, item: `${c.expr} = ${rec.got} ≠ ${c.result}`, reason: 'calc' }); } };
+  FIELDS.forEach(([k]) => { const it = a.fields?.[k]; if (!it || it.src === 'absent') return; const where = lbl(FIELDS.find(f => f[0] === k)); const dt = declaredType(it.ref); const r = { quote: null };
+    if (it.quote) r.quote = checkQuote(it.quote, where, `fields.${k}.quote`, dt, k);
+    if (!it.calc && ((it.src === 'stated' && ['numeric','bibliographic'].includes(it.kind)) || ['results','dataset_size','year','setup'].includes(k))) numsOf(LT(it.v, 'en')).filter(x => x.length >= 2 || x.includes('.')).forEach(nv => checkNum(nv, k, `fields.${k}.v`, dt));
+    checkCalc(it.calc, k, `fields.${k}.v`); out.per[k] = r; });
+  (a.results || []).forEach((row, i) => { const dt = declaredType(row.ref); const where = `results.${i} (${row.model})`;
+    Object.values(row.metrics || {}).forEach(v => numsOf(v).filter(x => x.length >= 2 || x.includes('.')).forEach(nv => checkNum(nv, where, `results.${i}.metrics`, dt)));
+    if (row.quote) checkQuote(row.quote, where, `results.${i}.quote`, dt); checkCalc(row.calc, where, `results.${i}.metrics`); });
+  (a.gaps || []).forEach((g, i) => { if (g.evidence) checkQuote(g.evidence, `gaps.${i} (${g.theme || ''})`, `gaps.${i}.evidence`, 'text'); });
+  out.cons = consistencyChecks(a);
+  out.cons.forEach(c => { if (c.status === 'ok' || c.status === 'sum') pass('calc'); else if (c.status === 'mismatch') fail('calc', { path: c.where + '.v', where: c.where, item: `«${c.claim}» ≠ ${c.found} (${c.label})`, reason: 'count' }); });
+  out.ext = biblioCompare(p); (out.ext || []).forEach(x => { if (x.status === 'match') pass('ext'); else if (x.status === 'differs') fail('ext', { path: 'meta.' + x.key, where: x.key, item: `«${x.paper}» ≠ «${x.ext}»`, reason: 'ext' }); });
+  (a.related_work || []).forEach((r, i) => { if (r.verified?.source) pass('ext'); else if (r.verified?.none) fail('ext', { path: `related_work.${i}`, where: r.title || r.ref, item: r.ref || '', reason: 'ref' }); });
+  out.absentPct = Math.round(FIELDS.filter(([k]) => (a.fields?.[k]?.src || 'absent') === 'absent').length / FIELDS.length * 100);
+  const au = auditStats(a); out.checks = { total: au.total, verified: au.passed, corrected: au.corrected, unsupported: au.failed, unclear: 0 };
+  const R = a.results || []; out.xcheck = { total: R.filter(r => r.xcheck).length, ok: R.filter(r => r.xcheck && r.xcheck !== 'none').length, fails: R.filter(r => r.xcheck === 'none') };
+  return (GCACHE[key] = out);
+}
+const ISSUE_R = { notfound: 'qr_notfound', partial: 'qr_partial', tableref: 'qr_tableref', num: 'calc_nmiss', calc: 'calc_bad', count: 'cons_issue', ext: 'ext_differs', ref: 'rw_nover' };
+function auditStatusHTML(p, forDoc) {
+  const a = p.analysis, au = auditStats(a); const cls = forDoc ? 'note' : 'banner small';
+  if (!au.total) { const k = normLevel(p.depthUsed || 'deep') === 'quick' ? 'au_none_quick' : a.verificationFailed ? 'au_none_fail' : 'au_none_legacy'; return `<div class="${cls}">${t(k)}</div>`; }
+  const pend = au.failed + au.corrected; const af = a.autofix;
+  return `<div class="${cls} ${pend ? '' : 'info'}"><b>${t('au_ok')} (${levelName(p)}):</b> ✓ ${au.passed}/${au.total} ${t('chk_verified')}${au.corrected ? ` · ✎ ${au.corrected} ${t('calc_corr')}` : ''}${au.failed ? ` · ⚠ ${au.failed} ${t('au_pending')}` : ''}${af && af.before != null ? ` · ${t('af_t')}: ${af.before} → ${af.after ?? '—'}` : ''}</div>`;
+}
+function autofixHTML(a, forDoc) {
+  const af = a.autofix; if (!af || !af.items?.length) return af && af.before === 0 ? '' : '';
+  const W = h => forDoc ? h : `<div class="tw">${h}</div>`; const lab = { fix: 'af_fix', keep: 'af_keep', source_contradiction: 'af_source', unresolvable: 'af_unres' };
+  return (forDoc ? `<div class="sub">${t('af_t')}: ${af.before} → ${af.after ?? '—'}</div>` : `<h3 class="mt">${t('af_t')} <span class="muted small">(${t('af_before')}: ${af.before} · ${t('af_after')}: ${af.after ?? '—'})</span></h3>`)
+    + W(`<table class="dt"${forDoc ? ' style="font-size:7.8pt"' : ''}><thead><tr><th style="width:22%">${t('ver_path')}</th><th style="width:14%">${t('ver_status')}</th><th>${t('af_old')} → ${t('af_new')}</th><th>${t('af_ev')}</th></tr></thead><tbody>${af.items.map(x => `<tr class="${x.action === 'unresolvable' || x.action === 'source_contradiction' ? 'flag' : ''}"><td dir="ltr">${esc(x.path)}</td><td>${t(lab[x.action] || 'af_unres')}</td><td dir="auto">${x.action === 'fix' ? `<s style="color:#9aa3ad">${esc(String(x.old ?? '').slice(0, 160))}</s> → <b>${esc(String(x.value ?? '').slice(0, 200))}</b>` : esc(LT(x.note) || '')}</td><td dir="auto" style="font-style:italic">${esc(String(x.evidence || '').slice(0, 200))}${x.source_type ? ` <span class="muted">(${esc(x.source_type)})</span>` : ''}</td></tr>`).join('')}</tbody></table>`);
+}
+function calcBlockHTML(p, forDoc) {
+  const a = p.analysis, g = grounding(p), au = auditStats(a); if (!g) return '';
+  const pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '—';
+  const W = h => forDoc ? h : `<div class="tw">${h}</div>`; const H = txt => forDoc ? `<div class="sub">${txt}</div>` : `<h3 class="mt">${txt}</h3>`;
+  const rows = ['text','table','figure','calc','ext'].map(c => [t('evt_' + c), g.ev[c].pass, g.ev[c].fail, g.ev[c].pass + g.ev[c].fail, t('evt_' + c + '_h')]).filter(r => r[3] > 0);
+  if (au.total) rows.push([t('ev_audit'), au.passed, au.failed + au.corrected, au.total, t('ev_audit_h')]);
+  const tbl = `<table class="dt"><thead><tr><th>${t('ev_type')}</th><th style="white-space:nowrap">${t('calc_pass')}</th><th style="white-space:nowrap">${t('calc_fail')}</th><th style="white-space:nowrap">${t('calc_tot')}</th><th>%</th><th>${t('calc_how')}</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${pc(r[1], r[3])}</td><td style="font-size:${forDoc ? '7.8pt' : '12px'}">${r[4]}</td></tr>`).join('')}</tbody></table>`;
+  const sums = g.cons.filter(c => c.status === 'sum' || c.status === 'partial');
+  const sumHTML = sums.length ? `<div class="${forDoc ? 'ev' : 'hint'}" style="margin:-1mm 0 3mm">${sums.map(c => `${c.status === 'sum' ? '✓ ' + t('calc_sum') : 'ℹ ' + t('calc_partial')}: <bdi dir="ltr">${esc(c.expr || c.claim)}</bdi> (${esc(c.label)}: ${c.found})`).join(' · ')}</div>` : '';
+  const qf = g.quoteFails.length ? H(`${t('qf_t')} (${g.quoteFails.length})`) + W(`<table class="dt"><thead><tr><th style="width:20%">${t('qf_where')}</th><th>${t('qf_quote')}</th><th style="width:30%">${t('qf_reason')}</th></tr></thead><tbody>${g.quoteFails.map(f => `<tr><td dir="auto">${esc(f.where)}</td><td dir="auto" style="font-style:italic">“${esc(f.quote)}”</td><td>${t('qr_' + f.reason)}</td></tr>`).join('')}</tbody></table>`) : '';
+  const grouped = {}; g.issues.filter(i => i.reason !== 'notfound' && i.reason !== 'partial' && i.reason !== 'tableref').forEach(i => { const k = i.cat + '|' + i.where + '|' + i.reason; (grouped[k] = grouped[k] || { ...i, items: [] }).items.push(i.item); });
+  const other = [...Object.values(grouped).map(i => [`${t('evt_' + i.cat).split(' (')[0]} · ${i.where}`, `${t(ISSUE_R[i.reason] || 'ver_issue')}: ${i.items.join('، ')}`]),
+    ...au.corrList.map(c => [c.path, `${t('calc_corr')}: ${LT(c.issue) || ''}`]),
+    ...au.failList.map(c => [c.path, `${t('chk_' + (c.status === 'verified' ? 'unclear' : c.status))}${c.context_ok === false ? ' · ' + t('au_ctxbad') : ''}: ${LT(c.issue) || LT(c.context) || ''}`])];
+  const fl = other.length ? H(`${t('calc_fails')} (${other.length})`) + W(`<table class="dt"><thead><tr><th style="width:28%">${t('ver_path')}</th><th>${t('ver_issue')}</th></tr></thead><tbody>${other.map(f => `<tr><td dir="auto">${esc(f[0])}</td><td dir="auto">${bidiHTML(f[1])}</td></tr>`).join('')}</tbody></table>`) : '';
+  return H(t('ev_t')) + W(tbl) + sumHTML + autofixHTML(a, forDoc) + qf + fl;
+}
+/* ---- auto-correction & re-validation ---- */
+STAGES.fix = lang => `STAGE: AUTO-CORRECTION. Automatic checks flagged the issues in <issues> (each refers to a JSON path in <draft_items>). Re-read the paper (text, tables, figures) for each issue and choose ONE action:
+- "fix": the draft is wrong and can be corrected — give the corrected "value" for that exact path (same type; for a ".v" path a TEXT; for ".quote" a verbatim quote) and the supporting "evidence";
+- "keep": the draft is right and the automatic check missed the evidence — give the evidence: a verbatim text quote, OR a table/figure reference such as "Table II, row 'X', column 'Y'", OR for derived values a "calc" {"expr": "6+20", "result": "26"};
+- "source_contradiction": the paper itself reports conflicting information — do NOT change the value; explain in "note" with both locations;
+- "unresolvable": the evidence cannot be found.
+"source_type": "text"|"table"|"figure"|"calculated". Never invent values.
+TEXT = per language rule.
+Return {"fixes": [{"id": int, "path": string, "action": "fix"|"keep"|"source_contradiction"|"unresolvable", "value": any|null, "evidence": string, "source_type": string, "calc": {"expr": string, "result": string}|null, "note": TEXT}]}`;
+const getPath = (o, path) => String(path).split('.').filter(Boolean).reduce((x, k) => (x == null ? x : x[/^\d+$/.test(k) ? +k : k]), o);
+function collectIssues(an, g) {
+  const list = []; const seen = new Set(); const add = (path, type, detail) => { if (!path || seen.has(path + type)) return; seen.add(path + type); list.push({ id: list.length + 1, path, type, detail }); };
+  (g?.issues || []).forEach(i => { if (i.cat === 'ext') return; add(i.path, i.reason, i.item); });
+  auditStats(an).failList.forEach(c => add(String(c.path || '').replace(/^draft\./, ''), 'audit_' + c.status, LT(c.issue) || LT(c.context) || c.status));
+  return list.slice(0, 40);
+}
+function applyFixes(an, fixes, issues) {
+  const items = [];
+  (fixes || []).forEach(f => {
+    const iss = issues.find(i => i.id === f.id) || issues.find(i => i.path === f.path); const path = String(f.path || iss?.path || ''); if (!path) return;
+    const parts = path.split('.'); const last = parts.pop(); const parentPath = parts.join('.'); const parent = getPath(an, parentPath);
+    const holder = parts[0] === 'fields' ? an.fields?.[parts[1]] : ['results','gaps','features','architecture_layers','scenarios'].includes(parts[0]) ? an[parts[0]]?.[+parts[1]] : null;
+    const rec = { path, action: f.action, evidence: f.evidence || '', source_type: f.source_type || '', note: f.note || '' };
+    if (f.action === 'fix' && parent && typeof parent === 'object' && f.value !== null && f.value !== undefined && f.value !== '') {
+      rec.old = typeof parent[last] === 'object' ? LT(parent[last]) || JSON.stringify(parent[last]) : parent[last]; parent[last] = f.value; rec.value = typeof f.value === 'object' ? LT(f.value) || JSON.stringify(f.value) : f.value;
+      if (holder) { holder.autofixed = true; if (f.evidence && last !== 'quote') { if (REF_RE.test(f.evidence)) holder.ref = holder.ref || f.evidence.split(',')[0]; holder.quote = f.evidence; } if (f.calc?.expr) holder.calc = f.calc; holder.check = holder.check === 'verified' ? 'corrected' : holder.check; }
+    } else if (f.action === 'keep' && holder) {
+      if (f.calc?.expr) holder.calc = f.calc; else if (f.evidence) holder.quote = f.evidence; if (f.evidence && REF_RE.test(f.evidence) && !holder.ref) holder.ref = f.evidence.split(',')[0];
+    } else if (f.action === 'source_contradiction' && holder) {
+      if (parts[0] === 'fields') holder.src = 'contradictory'; holder.note = f.note || holder.note; holder.sourceConflict = true;
+    } else if (f.action !== 'unresolvable') return;
+    items.push(rec);
+  });
+  return items;
+}
+async function autoCorrect(p, an, ctx, lang, step) {
+  const g0 = grounding({ ...p, analysis: an, analyzedAt: 'pre' + Date.now() }); const issues = collectIssues(an, g0);
+  an.autofix = { before: issues.length, after: issues.length ? null : 0, items: [] };
+  if (!issues.length) return;
+  const ctxItems = {}; issues.forEach(i => { const parts = i.path.split('.'); const hp = parts[0] === 'fields' || ['results','gaps','features','architecture_layers','scenarios'].includes(parts[0]) ? parts.slice(0, 2).join('.') : i.path; ctxItems[hp] = getPath(an, hp); });
+  let F; try { F = await step('fix', ctx, 16000, [{ type:'text', text: `<draft_items>\n${compactJSON(ctxItems)}\n</draft_items>\n<issues>\n${JSON.stringify(issues)}\n</issues>` }]); } catch (e) { an.autofix.error = String(e.message || e); return; }
+  an.autofix.items = applyFixes(an, F.fixes, issues);
+  enforceProvenance(an, p); crossCheckResults(an, p);
+  an.autofix.after = collectIssues(an, grounding({ ...p, analysis: an, analyzedAt: 'post' + Date.now() })).length;
+}
+/* ---- provenance + gap de-duplication ---- */
+function dedupeGaps(an) {
+  const order = ['limitation','method_flaw','reporting_flaw','stated_gap','inferred_gap','future_opportunity'];
+  const G = (an.gaps || []).slice().sort((x, y) => order.indexOf(gapCat(x)) - order.indexOf(gapCat(y))); const kept = [];
+  G.forEach(g => { const tx = LT(g.text, 'en') || LT(g.text, 'ar'); if (kept.some(k => titleSim(LT(k.text, 'en') || LT(k.text, 'ar'), tx) >= .7)) return; kept.push(g); });
+  an.gaps = kept;
+}
+function mixedFormatCols(rows) { const m = new Set(); metricCols(rows || []).forEach(c => { const v = (rows || []).map(r => r.metrics?.[c]).filter(x => x != null && x !== ''); const pct = v.some(x => /%/.test(x)), frac = v.some(x => !/%/.test(x) && /^\s*0?\.\d+\s*$/.test(String(x))); if (pct && frac) m.add(c); }); return m; }
+function reportLevelModal(id) {
+  const p = getP(id); const max = LEVEL_ORDER.indexOf(normLevel(p.depthUsed || 'deep'));
+  modal(`<div class="row"><h2 style="margin:0">${t('rl_t')}</h2><span class="spacer"></span><button class="btn sm ghost" data-act="closeModal">✕</button></div>
+    <div class="mt">${LEVEL_ORDER.map((l, i) => `<label class="row" style="padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;flex-wrap:nowrap;align-items:flex-start;${i > max ? 'opacity:.45;cursor:not-allowed' : 'cursor:pointer'}"><input type="radio" name="rl" value="${l}" ${i === max ? 'checked' : ''} ${i > max ? 'disabled' : ''} style="margin-top:4px"><span>${t('rl_' + l)}</span></label>`).join('')}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="doPdf" data-id="${id}">${t('rl_go')}</button></div>`);
 }
 
@@ -2170,6 +2381,7 @@ const V_LBL = { verified:['تم التحقق','verified'], corrected:['صُحّ�
 const vchk = c => c ? `<span class="vchk ${c}">${c === 'verified' ? '✓' : c === 'corrected' ? '✎' : '!'} ${V_LBL[c]?.[S.lang === 'ar' ? 0 : 1] || ''}</span>` : '';
 function docQuote(it) {
   if (!it?.quote) return '';
+  if (REF_RE.test(it.quote)) return `<div class="ev">↳ <bdi dir="ltr">${esc(it.quote)}</bdi></div>`;
   return `<div class="qt"><span class="en">“${esc(it.quote)}”</span>${it.quote_ar && S.lang === 'ar' ? `<span class="ar">${bidiHTML(it.quote_ar)}</span>` : ''}</div>`;
 }
 function analysisDoc(p, level) {
@@ -2193,9 +2405,9 @@ function analysisDoc(p, level) {
     ${prof.title ? `<div class="cv-thesis"><i>${pr('forThesis')}</i><span dir="auto">${esc(prof.title)}</span></div>` : ''}
     <div class="cv-stats" style="bottom:${prof.title ? 34 : 40}mm">
       <div class="cv-stat"><b>${sc == null ? '—' : sc}${sc == null ? '' : '<small> / 100</small>'}</b><span>${pr('cvRel')}</span></div>
-      <div class="cv-stat"><b>${highN}<small> / ${CRIT.length}</small></b><span>${pr('cvHigh')}</span></div>
+      <div class="cv-stat"><b>${highN}<small> / ${CRIT.filter(c => lvOf(c[0]) !== 'na').length}</small></b><span>${pr('cvHigh')}</span></div>
       <div class="cv-stat"><b>${g && g.checks.total ? pct(g.checks.verified, g.checks.total) + '<small>%</small>' : G.length}</b><span>${g && g.checks.total ? pr('cvVer') : pr('cvGaps')}</span></div></div>
-    <div class="cv-foot">${pub ? `<div><i>${pr('cvVenue')}</i><bdi dir="auto">${esc(pub)}</bdi>${m._verified ? ` <span style="color:#d8bd8a">✓ ${esc(m._verified)}</span>` : ''}</div>` : ''}<div><i>${pr('cvDate')}</i><bdi>${p.analyzedAt ? fmtDate(p.analyzedAt) : '—'}</bdi></div><div><i>${pr('cvModel')}</i><bdi dir="ltr">${esc(p.model || '—')}</bdi></div><div><i>${pr('cvMode')}</i>${esc(mode)}</div></div>
+    <div class="cv-foot">${pub ? `<div><i>${pr('cvVenue')}</i><bdi dir="auto">${esc(pub)}</bdi>${m._verified ? ` <span style="color:#d8bd8a">✓ ${esc(m._verified)}</span>` : ''}</div>` : ''}<div><i>${pr('cvDate')}</i><bdi>${p.analyzedAt ? fmtDate(p.analyzedAt) : '—'}</bdi></div><div><i>${pr('cvModel')}</i><bdi dir="ltr">${esc(p.model || '—')}</bdi></div><div><i>${t('cvMode')}</i>${esc(levelName(p))} · ${esc(mode)}</div></div>
   </div></section>`;
   // dynamic sections
   const secs = []; const add = (key, title, desc, html, opts = {}) => { if (html) secs.push({ key, title, desc, html, ...opts }); };
@@ -2225,7 +2437,7 @@ function analysisDoc(p, level) {
   // 2 elements
   const groups = [['g1', 0, 6], ['g2', 6, 13], ['g3', 13, 20], ['g4', 20, 23], ['g5', 23, 30]]; const ord = ['I','II','III','IV','V'];
   const sameQ = it => normQ(it.quote).length && (normQ(LT(it.v, 'en')).includes(normQ(it.quote)) || normQ(it.quote).includes(normQ(LT(it.v, 'en'))) && normQ(LT(it.v, 'en')).length > 10);
-  add('fields', pr('s2'), pr('s2d'), groups.map(([gk, s0, e0], gi2) => { const e = Math.min(e0, 28); const rows = FIELDS.slice(s0, e).map((fd, j) => [fd, s0 + j]).filter(([fd]) => RL !== 'quick' || QUICK_KEYS.includes(fd[0])); if (!rows.length) return ''; const isAbs = k => fsrc(k) === 'absent' && !extFilled(k, p); const absents = rows.filter(([fd]) => isAbs(fd[0]));
+  add('fields', pr('s2'), pr('s2d').replace('{n}', RL === 'quick' ? QUICK_KEYS.length : FIELDS.length - 2), groups.map(([gk, s0, e0], gi2) => { const e = Math.min(e0, 28); const rows = FIELDS.slice(s0, e).map((fd, j) => [fd, s0 + j]).filter(([fd]) => RL !== 'quick' || QUICK_KEYS.includes(fd[0])); if (!rows.length) return ''; const isAbs = k => fsrc(k) === 'absent' && !extFilled(k, p); const absents = rows.filter(([fd]) => isAbs(fd[0]));
       return `<div class="grp"><em>${ord[gi2]}</em>${rt(gk)}</div>` + rows.filter(([fd]) => !isAbs(fd[0])).map(([fd, idx]) => {
       const it = a.fields?.[fd[0]] || {}; const src = fsrc(fd[0]); const pp = pgTxt(it.pages);
       return `<div class="fr"><div class="k"><small>${num(idx + 1)}</small>${esc(lbl(fd))}</div><div class="v"><div dir="auto">${tx(LT(it.v))}</div>${it.note ? `<div class="ev" dir="auto">⚠ ${tx(LT(it.note))}</div>` : ''}<div class="ev"><span class="tag ${src}">${t('leg_' + src)}</span>${[pp ? esc(pp) : '', it.ref ? '<bdi dir="ltr">' + esc(it.ref) + '</bdi>' : '', it.section ? '§ <bdi dir="auto">' + esc(it.section) + '</bdi>' : ''].filter(Boolean).join(' &nbsp;·&nbsp; ')}${vchk(it.check)}</div>${sameQ(it) ? '' : docQuote(it)}${bibLine(fd[0], p, true)}</div></div>`; }).join('')
@@ -2244,7 +2456,7 @@ function analysisDoc(p, level) {
       ${Sc.length ? `<div class="sub">${t('ds_scen')}</div><table class="dt"><tr><th>${t('ds_sid')}</th><th>${t('ds_desc')}</th><th>${t('ds_train')}</th><th>${t('ds_test')}</th><th>${t('rc_src')}</th></tr>${Sc.map(x => `<tr><td dir="ltr"><b>${esc(x.id)}</b></td><td dir="auto">${tx(LT(x.description))}</td><td dir="auto">${tx(LT(x.train))}</td><td dir="auto">${tx(LT(x.test))}</td><td>${src(x)}</td></tr>`).join('')}</table>` : ''}
       ${Dd.length ? `<div class="sub">${t('ds_dist')}</div>${Dd.map(d => `<div class="sdet"><h5><bdi dir="ltr">${esc(d.terms)}</bdi></h5><div dir="auto">${tx(LT(d.explanation))}</div>${pgTxt(d.pages) ? `<div class="ev">${esc(pgTxt(d.pages))}</div>` : ''}</div>`).join('')}` : ''}`); }
   // 4 critique
-  add('critique', pr('s3'), pr('s3d'), CRIT.map(c => { const x = a.critique?.[c[0]] || {}; const lv = lvOf(c[0]);
+  add('critique', pr('s3'), pr('s3d').replace('{n}', CRIT.filter(c => lvOf(c[0]) !== 'na').length), CRIT.map(c => { const x = a.critique?.[c[0]] || {}; const lv = lvOf(c[0]);
       return `<div class="cc ${lv}"><div class="h"><span class="t">${esc(lbl(c))}</span>${lv === 'na' ? '' : `<span class="lv ${lv}">${t('c_' + lv)}</span>`}</div><div dir="auto">${tx(LT(x.text) || absentText())}</div>${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</div>`; }).join(''));
   // 5 gaps
   add('gaps', pr('s4'), pr('s4d'), GROUPS4.map(([gk, cats, fieldKey]) => { const fld = a.fields?.[fieldKey]; const hasF = fld && fld.src !== 'absent' && LT(fld.v);
@@ -2253,7 +2465,7 @@ function analysisDoc(p, level) {
         + (hasF ? `<div class="gc s"><span class="th">${gk === 'weak' ? esc(lbl(FIELDS.find(f => f[0] === 'weaknesses'))) : t('byAuthors')} · ${esc(pgTxt(fld.pages))}</span><div dir="auto">${tx(LT(fld.v))}</div></div>` : '')
         + items.map(([cat, x]) => `<div class="gc ${cat === 'stated_gap' ? 's' : 'i'}"><span class="th">${t('gc_' + cat)}${x.theme ? ' · <bdi dir="ltr">' + esc(x.theme) + '</bdi>' : ''}</span><div dir="auto">${tx(LT(x.text))}</div>${x.evidence ? `<div class="qt"><span class="en">“${esc(x.evidence)}”</span></div>` : ''}${[['importance','g_imp'],['verify','g_ver'],['experiment','g_exp']].filter(([k]) => x[k]).map(([k, l]) => `<div style="margin-top:1.2mm;font-size:8.8pt"><b style="color:#0f2a44">${t(l)}:</b> <span dir="auto">${tx(LT(x[k]))}</span></div>`).join('')}${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</div>`).join(''); }).join('') + `<div class="note info" style="margin-top:3mm">${t('gapNote')}</div>`);
   // 6 scores
-  if (a.scores) add('scores', pr2('scores'), pr2('scoresD'), `${a.study_profile ? `<div class="sdet"><h5><span>${t('sp_t')}</span></h5><div><b>${t('sp_type')}:</b> <span dir="auto">${tx(LT(a.study_profile.type))}</span></div>${a.study_profile.objective ? `<div><b>${t('sp_obj')}:</b> <span dir="auto">${tx(LT(a.study_profile.objective))}</span></div>` : ''}${(a.study_profile.standards || []).length ? `<div><b>${t('sp_std')}:</b> <span dir="auto">${a.study_profile.standards.map(x => tx(LT(x))).join(' · ')}</span></div>` : ''}${(a.study_profile.not_applicable || []).length ? `<div><b>${t('sp_na')}:</b> <span dir="auto">${a.study_profile.not_applicable.map(x => tx(LT(x))).join(' · ')}</span></div>` : ''}</div>` : ''}<div class="note">${t('scoresNote')}</div>` + SCORES.filter(s0 => s0[0] !== 'relevance').map(s0 => { const x = a.scores[s0[0]] || {}; const v = scoreOf(x); const na = v == null && x.applicable === false; return `<div class="sdet"><h5><span>${esc(lbl(s0))}</span><bdi dir="ltr" class="serif">${na ? t('na') : v == null ? '—' : v + ' / 10'}</bdi></h5>${x.criteria ? `<div><b>${t('sc_crit')}:</b> <span dir="auto">${tx(LT(x.criteria))}</span></div>` : ''}${x.rationale ? `<div><b>${t('sc_why')}:</b> <span dir="auto">${tx(LT(x.rationale))}</span></div>` : ''}${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</div>`; }).join(''));
+  if (a.scores) add('scores', pr2('scores'), pr2('scoresD').replace('{n}', SCORES.filter(s0 => s0[0] !== 'relevance' && a.scores?.[s0[0]]?.applicable !== false).length), `${a.study_profile ? `<div class="sdet"><h5><span>${t('sp_t')}</span></h5><div><b>${t('sp_type')}:</b> <span dir="auto">${tx(LT(a.study_profile.type))}</span></div>${a.study_profile.objective ? `<div><b>${t('sp_obj')}:</b> <span dir="auto">${tx(LT(a.study_profile.objective))}</span></div>` : ''}${(a.study_profile.standards || []).length ? `<div><b>${t('sp_std')}:</b> <span dir="auto">${a.study_profile.standards.map(x => tx(LT(x))).join(' · ')}</span></div>` : ''}${(a.study_profile.not_applicable || []).length ? `<div><b>${t('sp_na')}:</b> <span dir="auto">${a.study_profile.not_applicable.map(x => tx(LT(x))).join(' · ')}</span></div>` : ''}</div>` : ''}<div class="note">${t('scoresNote')}</div>` + SCORES.filter(s0 => s0[0] !== 'relevance').map(s0 => { const x = a.scores[s0[0]] || {}; const v = scoreOf(x); const na = v == null && x.applicable === false; return `<div class="sdet"><h5><span>${esc(lbl(s0))}</span><bdi dir="ltr" class="serif">${na ? t('na') : v == null ? '—' : v + ' / 10'}</bdi></h5>${x.criteria ? `<div><b>${t('sc_crit')}:</b> <span dir="auto">${tx(LT(x.criteria))}</span></div>` : ''}${x.rationale ? `<div><b>${t('sc_why')}:</b> <span dir="auto">${tx(LT(x.rationale))}</span></div>` : ''}${pgTxt(x.pages) ? `<div class="ev">${esc(pgTxt(x.pages))}</div>` : ''}</div>`; }).join(''));
   // 7 thesis link
   const r = a.relevance || {};
   add('rel', pr('s5') + (sc == null ? '' : ` · <bdi dir="ltr" class="serif">${sc} / 100</bdi>`), pr('s5d'), `<div class="note">${t('relNote')} ${t('relIndep')}.</div>
@@ -2282,7 +2494,7 @@ function analysisDoc(p, level) {
       ${(v?.missed || []).length ? `<div class="sub">${t('au_missed')}</div><ul class="steps">${v.missed.map(m => `<li dir="auto">${tx(LT(m.what))} <bdi dir="ltr" style="color:#9aa3ad">${esc(m.where || '')}</bdi></li>`).join('')}</ul>` : ''}
       ${(v?.contradictions || []).length ? `<div class="sub">${t('contrT')}</div>${v.contradictions.map(c => `<div class="cc ${c.real ? 'high' : 'low'}"><div class="h"><span class="t" dir="auto">${tx(LT(c.claim))}</span><span class="lv ${c.real ? 'high' : 'low'}">${c.real ? t('contrReal') : t('contrNot')}</span></div><div dir="auto">${tx(LT(c.explanation))}</div><div class="ev">${esc(c.sources || '')} · ${esc(pgTxt(c.pages))}</div></div>`).join('')}` : ''}`); }
   // 12 questions
-  add('qs', pr('s6'), pr('s6d'), (a.supervisor_questions || []).map((q, i) => `<div class="qa"><div class="n">${i + 1}</div><div><div class="q" dir="auto">${tx(LT(q.q))}</div><div class="a"><i>${pr('ansLbl')}${pgTxt(q.pages) ? ' · ' + esc(pgTxt(q.pages)) : ''}</i><span dir="auto">${tx(LT(q.a))}</span></div></div></div>`).join(''));
+  add('qs', pr('s6'), pr('s6d').replace('{n}', (a.supervisor_questions || []).length), (a.supervisor_questions || []).map((q, i) => `<div class="qa"><div class="n">${i + 1}</div><div><div class="q" dir="auto">${tx(LT(q.q))}</div><div class="a"><i>${pr('ansLbl')}${pgTxt(q.pages) ? ' · ' + esc(pgTxt(q.pages)) : ''}</i><span dir="auto">${tx(LT(q.a))}</span></div></div></div>`).join(''));
   if (p.notes) add('notes', pr('s7'), '', `<div class="notes" dir="auto">${esc(p.notes)}</div>`);
   const KEEP = RL === 'quick' ? ['cite','fields','results','gaps','qs'] : null; const secsAll = secs.splice(0, secs.length, ...(KEEP ? secs.filter(x => KEEP.includes(x.key)) : secs));
   const toc = RL === 'quick' ? '' : `<section class="newpage">${head('—', pr2('toc'), pr2('tocSub'), 'sec-toc')}<div class="toc"><a href="#sec-glance"><span class="tn">00</span><span>${pr('glance')}</span></a>${secs.map((s, i) => `<a href="#sec-${s.key}"><span class="tn">${num(i + 1)}</span><span>${s.title}</span><span class="td">${s.desc || ''}</span></a>`).join('')}</div></section>`;
@@ -2396,7 +2608,7 @@ function vChat() {
   <div class="composer"><textarea class="input" id="chatIn" placeholder="${t('chatPh')}" dir="auto" rows="2"></textarea><button class="btn pri" data-act="chatSend" ${S.chat.busy ? 'disabled' : ''}>${t('send')}</button></div></div></div>`;
 }
 function fmtAnswer(s) {
-  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d+)\s*[:：]\s*(?:p|ص)\.?\s*(\d+)(?:\s*[-–]\s*\d+)?\]/g, (m0, n, pg) => { const id = S.chat.ctxIds?.[+n - 1]; return id ? `<button class="cite" data-act="citeGo" data-id="${id}" data-page="${pg}">[${n}:${S.lang === 'ar' ? 'ص' : 'p'}${pg}]</button>` : m0; });
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d+)\s*[:：]\s*(?:p|ص)\.?\s*(\d+)(?:\s*[-–]\s*\d+)?\]/g, (m0, n, pg) => { const id = S.chat.ctxIds?.[+n - 1]; return id ? `<span class="cite">[${n}:${S.lang === 'ar' ? 'ص' : 'p'}${pg}]</span>` : m0; });
 }
 function chatMsgsHTML() {
   if (!S.chat.history.length) return `<div class="empty small">${t('chatEmpty')}<div class="row mt" style="justify-content:center">${['sug1','sug2','sug3'].map(k => `<button class="btn sm" data-act="chatSug" data-v="${k}">${t(k)}</button>`).join('')}</div></div>`;
@@ -2548,6 +2760,8 @@ window.addEventListener('hashchange', () => { if (!route().name.startsWith('pape
 let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (route().name === 'paper') renderPage(); }, 250); });
 setInterval(() => { if (route().name === 'upload') S.papers.filter(p => p.status === 'analyzing').forEach(p => prog(p.id, {})); }, 1000);
 
+Object.assign(PR, { s2d:['{n} عنصرًا موثّقًا برقم الصفحة والقسم','{n} elements traced to page and section'], s3d:['محاور التقييم المنطبقة على هذه الدراسة ({n})','Axes applicable to this study ({n})'], s6d:['أسئلة نقدية ({n}) مع إجابات مستندة إلى الورقة','Critical questions ({n}) with grounded answers'], evidence:['بنية الأدلة في العناصر الأكاديمية','Evidence profile of the academic elements'] });
+Object.assign(PR2, { scoresD:['تقييمات مستقلة ({n}) مع معاييرها وأسبابها','Independent ratings ({n}) with criteria and rationale'] });
 /* ---------------- Boot ---------------- */
 (async function boot() {
   applyShell();
